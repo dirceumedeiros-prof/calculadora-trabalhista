@@ -1004,7 +1004,12 @@ var ENGINE = (function () {
     else if (a === 'pdf') exportPDF();
     else if (a === 'csv') exportCSV();
   });
+  function temDados() {
+    var c = S.contrato, k = S.caso;
+    return !!(k.ajuizamento || c.admissao || c.dispensa || c.salario || S.adicionais.length || S.danos.length || S.manuais.length || S.descontos.length);
+  }
   function confirmar(btn, msg, fn) {
+    if (!temDados()) { fn(); return; }
     if (armed && armed.btn === btn) { clearTimeout(armed.h); btn.textContent = armed.txt; armed = null; fn(); return; }
     if (armed) { clearTimeout(armed.h); armed.btn.textContent = armed.txt; }
     armed = { btn: btn, txt: btn.textContent, h: setTimeout(function () { btn.textContent = armed.txt; armed = null; }, 5000) };
