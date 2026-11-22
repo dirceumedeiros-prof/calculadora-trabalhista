@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora Trabalhista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: cabeçalho fixo, etapas em abas, painel de trabalho em coluna única, barra de total fixa no rodapé */
+:root{
+  --ink:#17223b; --muted:#5b6579; --bg:#f3f5f9; --card:#ffffff; --line:#d7dce6;
+  --accent:#1f3a6e; --accent-ink:#ffffff; --brass:#8a6414; --brass-bg:#fbf3df;
+  --good:#17703f; --warn:#8f5200; --warn-bg:#fff3dc; --bad:#a8231b; --bad-bg:#fde8e6; --soft:#eaeef6;
+  --serif:'Newsreader',Georgia,'Times New Roman',serif; --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#e7ebf4; --muted:#9ba6bd; --bg:#0e1524; --card:#162036; --line:#2a3652;
+    --accent:#8fb0ff; --accent-ink:#0e1524; --brass:#e2b24f; --brass-bg:#2a2210;
+    --good:#58c98c; --warn:#f0b255; --warn-bg:#2b2112; --bad:#ff8a80; --bad-bg:#33181a; --soft:#1c2842; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e7ebf4; --muted:#9ba6bd; --bg:#0e1524; --card:#162036; --line:#2a3652;
+  --accent:#8fb0ff; --accent-ink:#0e1524; --brass:#e2b24f; --brass-bg:#2a2210;
+  --good:#58c98c; --warn:#f0b255; --warn-bg:#2b2112; --bad:#ff8a80; --bad-bg:#33181a; --soft:#1c2842; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);padding-bottom:84px;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--serif);text-wrap:balance;margin:0}
+h1{font-size:26px;font-weight:600;letter-spacing:.2px}
+h2{font-size:22px;font-weight:600;margin-bottom:6px}
+h3{font-size:17px;font-weight:600;margin:18px 0 8px}
+a{color:var(--accent)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header.top{background:var(--card);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+.top p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+button,.btn{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 13px;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn.small{padding:5px 9px;font-size:13px}
+.btn.danger{color:var(--bad)}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+nav.steps{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav.steps .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:6px;padding-bottom:0}
+nav.steps button{flex:0 0 auto;background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;color:var(--muted);font-size:14px;white-space:nowrap}
+nav.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--ink);font-size:12px;margin-right:7px}
+nav.steps button[aria-current="step"]{color:var(--ink);border-bottom-color:var(--brass);font-weight:600}
+nav.steps button[aria-current="step"] b{background:var(--accent);color:var(--accent-ink)}
+main{padding-top:20px}
+section.panel{display:none}
+section.panel.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+.grid{display:grid;gap:12px 16px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+label.f>span{font-weight:600;color:var(--ink);font-size:13px}
+input[type=text],input[type=date],input[type=number],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+textarea{min-height:96px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ink)}
+.chk input{margin-top:4px}
+.tip{color:var(--muted);font-size:12.5px;line-height:1.4;font-weight:400}
+p.tip{margin:6px 0}
+body[data-nivel="experiente"] .tip.ini{display:none}
+body[data-nivel="iniciante"] .only-exp{display:none}
+body[data-nivel="experiente"] .only-ini{display:none}
+.note{border-left:4px solid var(--brass);background:var(--brass-bg);padding:10px 12px;border-radius:0 8px 8px 0;font-size:13.5px;margin:10px 0}
+.note.warn{border-color:var(--warn);background:var(--warn-bg)}
+.note.bad{border-color:var(--bad);background:var(--bad-bg)}
+.note b{font-weight:600}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 10px;background:var(--bg)}
+.item .head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;font-weight:600}
+.checks{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13.5px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:600;font-size:12.5px;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.sub td{font-weight:600;background:var(--soft)}
+tr.tot td{font-weight:700;background:var(--brass-bg);border-top:2px solid var(--brass)}
+td input{padding:5px 7px;min-width:78px}
+td input.miss{border-color:var(--bad);background:var(--bad-bg)}
+td input.na{opacity:.55}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--soft)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.ok{color:var(--good)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:12px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi small{display:block;color:var(--muted);font-size:12px}
+.kpi strong{font-size:19px;font-family:var(--serif)}
+.kpi.main{border-color:var(--brass);background:var(--brass-bg)}
+.btnbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.nextprev{display:flex;justify-content:space-between;margin:18px 0 8px}
+footer.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--brass);z-index:6}
+footer.bar .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+footer.bar strong{font-family:var(--serif);font-size:20px}
+.fine{color:var(--muted);font-size:12.5px}
+ul.clean{margin:6px 0;padding-left:20px}
+ul.clean li{margin:3px 0}
+details{margin:8px 0}
+summary{cursor:pointer;font-weight:600}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:20;max-width:90vw}
+.guide{font-size:13px;margin:8px 0}
+.guide dt{font-weight:600;margin-top:6px}
+.guide dd{margin:2px 0 0 0;color:var(--muted)}
+@media (max-width:560px){h1{font-size:22px}.kpi strong{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .15s}}
+
+</style>
+</head>
+<body data-nivel="iniciante">
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1>Calculadora Trabalhista</h1>
+      <p>Petição inicial e execução: verbas, adicionais, reflexos, danos e atualização por fases.</p>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Nível de uso">
+        <button data-act="nivel" data-v="iniciante" aria-pressed="true">Iniciante</button>
+        <button data-act="nivel" data-v="experiente" aria-pressed="false">Experiente</button>
+      </div>
+      <button class="btn" data-act="abrir">Abrir cálculo</button>
+      <button class="btn" data-act="salvar">Salvar cálculo</button>
+      <input type="file" id="fileOpen" accept=".json,application/json" hidden>
+    </div>
+  </div>
+</header>
+
+<nav class="steps" aria-label="Etapas">
+  <div class="wrap">
+    <button data-s="1"><b>1</b>Caso</button>
+    <button data-s="2"><b>2</b>Contrato e rescisão</button>
+    <button data-s="3"><b>3</b>Adicionais e reflexos</button>
+    <button data-s="4"><b>4</b>Danos e lançamentos</button>
+    <button data-s="5"><b>5</b>Índices e regime</button>
+    <button data-s="6"><b>6</b>Resultado</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <div class="note warn" id="modoNote" style="display:none">No modo execução, em geral basta lançar os valores do cálculo homologado na etapa 4 (lançamentos manuais). As etapas 2 e 3 servem para calcular do zero.</div>
+
+  <!-- 1 CASO -->
+  <section class="panel" id="s1">
+    <h2>Dados do caso</h2>
+    <div class="note"><b>Sigilo e LGPD.</b> Use um nome fictício ou código (ex.: &quot;Reclamante A&quot;). Não digite nome real, CPF nem número do processo. Este aplicativo não envia nada pela internet: os dados ficam só nesta página e no arquivo que você salvar.</div>
+    <div class="card">
+      <div class="grid">
+        <label class="f"><span>Referência do caso (anônima)</span><input type="text" data-k="caso.ref"></label>
+        <div class="f"><span>Finalidade do cálculo</span>
+          <label class="chk"><input type="radio" name="modo" value="inicial" data-k="caso.modo"> Petição inicial (estimativa dos pedidos)</label>
+          <label class="chk"><input type="radio" name="modo" value="execucao" data-k="caso.modo"> Execução / atualização de cálculo</label>
+        </div>
+        <label class="f"><span>Data do ajuizamento</span><input type="date" data-k="caso.ajuizamento"><small class="tip ini">Na inicial, use a data prevista de protocolo. Ela separa a fase pré-judicial da judicial.</small></label>
+        <label class="f"><span>Data-base do cálculo</span><input type="date" data-k="caso.dataBase"><small class="tip ini">Data em que você está atualizando (normalmente hoje).</small></label>
+        <label class="f"><span>Atualizar até o mês (AAAA-MM)</span><input type="text" data-k="caso.ultimoMes" placeholder="2026-10"><small class="tip ini">Use o último mês com índice publicado. IPCA-E e Selic não existem para o mês em curso.</small></label>
+      </div>
+    </div>
+    <div class="note warn"><b>Importante.</b> Esta ferramenta é apoio ao cálculo. Em liquidação, o juízo pode exigir o PJe-Calc. A decisão, a revisão e a assinatura são do advogado, e os critérios devem sempre ser conferidos na sentença ou decisão e nas fontes oficiais.</div>
+    <div class="btnbar">
+      <button class="btn" data-act="exemplo">Carregar caso fictício (para treinar)</button>
+      <button class="btn danger" data-act="novo">Novo cálculo</button>
+    </div>
+    <div class="nextprev"><span></span><button class="btn primary" data-act="next">Próxima: contrato e rescisão</button></div>
+  </section>
+
+  <!-- 2 CONTRATO -->
+  <section class="panel" id="s2">
+    <h2>Contrato e verbas rescisórias</h2>
+    <div class="card">
+      <div class="grid">
+        <label class="f"><span>Admissão</span><input type="date" data-k="contrato.admissao"></label>
+        <label class="f"><span>Dispensa / término do contrato</span><input type="date" data-k="contrato.dispensa"><small class="tip ini">Último dia do contrato, sem projetar o aviso prévio.</small></label>
+        <label class="f"><span>Forma de rescisão</span>
+          <select data-k="contrato.tipo">
+            <option value="sem_justa_causa">Dispensa sem justa causa</option>
+            <option value="rescisao_indireta">Rescisão indireta</option>
+            <option value="acordo_484a">Acordo (art. 484-A da CLT)</option>
+            <option value="pedido_demissao">Pedido de demissão</option>
+            <option value="termino_contrato">Término de contrato determinado</option>
+            <option value="justa_causa">Dispensa por justa causa</option>
+          </select></label>
+        <label class="f"><span>Último salário base (R$)</span><input type="text" inputmode="decimal" data-k="contrato.salario" placeholder="0,00"></label>
+        <label class="f"><span>Média de variáveis (R$)</span><input type="text" inputmode="decimal" data-k="contrato.variaveis" placeholder="0,00"><small class="tip ini">Comissões e outras parcelas habituais que entram na base das verbas rescisórias. Deixe em branco se não houver.</small></label>
+        <label class="f"><span>Divisor de horas</span><input type="text" inputmode="decimal" data-k="contrato.divisor" placeholder="220"><small class="tip ini">220 para jornada de 44 horas semanais; 180 para 36 horas; 200 para 40 horas.</small></label>
+        <label class="f only-exp"><span>Dias de saldo de salário</span><input type="text" inputmode="decimal" data-k="contrato.diasSaldo" placeholder="automático"></label>
+        <label class="f"><span>Períodos de férias vencidas (simples)</span><input type="text" inputmode="decimal" data-k="contrato.feriasVencSimples" placeholder="0"></label>
+        <label class="f"><span>Períodos de férias vencidas em dobro</span><input type="text" inputmode="decimal" data-k="contrato.feriasVencDobro" placeholder="0"></label>
+        <label class="f"><span>Saldo do FGTS depositado (R$)</span><input type="text" inputmode="decimal" data-k="contrato.saldoFgts" placeholder="0,00"><small class="tip ini">Base da multa de 40% (ou 20%). Pegue no extrato do FGTS.</small></label>
+      </div>
+      <div class="checks">
+        <label class="chk"><input type="checkbox" data-k="contrato.avisoTrabalhado"> Aviso prévio trabalhado (sem indenização nem projeção)</label>
+        <label class="chk"><input type="checkbox" data-k="contrato.incMulta477"> Multa do art. 477, §8º, da CLT</label>
+        <label class="chk"><input type="checkbox" data-k="contrato.incMulta467"> Multa do art. 467 da CLT</label>
+      </div>
+      <details class="only-exp"><summary>Verbas a incluir</summary>
+        <div class="checks">
+          <label class="chk"><input type="checkbox" data-k="verbas.saldo"> Saldo de salário</label>
+          <label class="chk"><input type="checkbox" data-k="verbas.aviso"> Aviso prévio indenizado</label>
+          <label class="chk"><input type="checkbox" data-k="verbas.decimo"> 13º proporcional</label>
+          <label class="chk"><input type="checkbox" data-k="verbas.ferias"> Férias proporcionais + 1/3</label>
+          <label class="chk"><input type="checkbox" data-k="verbas.fgts"> FGTS sobre verbas rescisórias</label>
+          <label class="chk"><input type="checkbox" data-k="verbas.multaFgts"> Multa do FGTS</label>
+        </div>
+      </details>
+      <p class="tip ini">As regras de cada forma de rescisão já estão aplicadas (aviso, 13º, férias, multa do FGTS). Confira se elas batem com o seu caso; o campo &quot;Verbas a incluir&quot; aparece no modo Experiente.</p>
+    </div>
+    <h3>Descontos e compensações</h3>
+    <p class="tip ini">Adiantamento salarial, desconto por dano causado pelo empregado ou outros valores a abater das verbas. Cada desconto reduz o total. A compensação na rescisão é limitada a uma remuneração (art. 477, §5º, da CLT), e o desconto por dano exige previsão contratual ou dolo (art. 462, §1º, da CLT).</p>
+    <div class="btnbar"><button class="btn" data-act="add-desc">+ Desconto</button></div>
+    <div id="descList"></div>
+    <h3>Prévia das verbas rescisórias</h3>
+    <div id="prevBox"></div>
+    <div class="nextprev"><button class="btn" data-act="prev">Voltar</button><button class="btn primary" data-act="next">Próxima: adicionais e reflexos</button></div>
+  </section>
+
+  <!-- 3 ADICIONAIS -->
+  <section class="panel" id="s3">
+    <h2>Adicionais, horas e reflexos</h2>
+    <p class="tip ini">Cada item gera um valor por mês, com vencimento no mês seguinte (Súmula 381 do TST), e os reflexos que você marcar. Salário e divisor vêm da etapa 2.</p>
+    <div class="btnbar">
+      <button class="btn" data-act="add-adic" data-tipo="he">+ Horas extras</button>
+      <button class="btn" data-act="add-adic" data-tipo="noturno">+ Adicional noturno</button>
+      <button class="btn" data-act="add-adic" data-tipo="insal">+ Insalubridade</button>
+      <button class="btn" data-act="add-adic" data-tipo="peric">+ Periculosidade</button>
+      <button class="btn" data-act="add-adic" data-tipo="intervalo">+ Intervalo intrajornada</button>
+      <button class="btn" data-act="add-adic" data-tipo="fgtsnd">+ FGTS não depositado</button>
+      <button class="btn" data-act="add-adic" data-tipo="outro">+ Outra parcela</button>
+    </div>
+    <div id="adicList"></div>
+    <div class="nextprev"><button class="btn" data-act="prev">Voltar</button><button class="btn primary" data-act="next">Próxima: danos e lançamentos</button></div>
+  </section>
+
+  <!-- 4 DANOS -->
+  <section class="panel" id="s4">
+    <h2>Danos e lançamentos</h2>
+    <h3>Danos morais e materiais</h3>
+    <div class="note warn"><b>Marco da atualização é ponto controvertido.</b> A Súmula 439 do TST (correção só a partir do arbitramento, juros desde o ajuizamento) aparece como cancelada em fontes que consultei, e o TST tem aplicado a Selic desde o ajuizamento. Há quem sustente a volta do critério cindido após a Lei 14.905/2024. Siga o que a sentença fixou e confira a jurisprudência atual. Esta versão usa um único marco por dano.</div>
+    <div class="btnbar"><button class="btn" data-act="add-dano">+ Dano</button></div>
+    <div id="danosList"></div>
+    <h3>Lançamentos manuais</h3>
+    <p class="tip ini">Para atualizar um cálculo já feito (execução) ou incluir qualquer parcela fora dos modelos: informe o valor histórico e o mês em que a correção começa.</p>
+    <div class="btnbar"><button class="btn" data-act="add-man">+ Lançamento</button></div>
+    <div id="manList"></div>
+    <div class="nextprev"><button class="btn" data-act="prev">Voltar</button><button class="btn primary" data-act="next">Próxima: índices e regime</button></div>
+  </section>
+
+  <!-- 5 INDICES -->
+  <section class="panel" id="s5">
+    <h2>Regime de correção e índices</h2>
+    <h3>Fases</h3>
+    <p class="tip ini">O padrão sugerido segue a ADC 58 do STF e a Lei 14.905/2024, como aplicadas pelo TST. Se a sentença ou a coisa julgada fixou outro critério, personalize as fases.</p>
+    <div id="fasesBox"></div>
+    <div class="note"><b>Premissas do padrão (confira sempre):</b>
+      <ul class="clean">
+        <li>Pré-judicial: IPCA-E mais juros pela TR (art. 39, caput, da Lei 8.177/91). Judicial: Selic, que já inclui juros e correção.</li>
+        <li>A partir de 30/08/2024 (Lei 14.905/2024), o TST aplica IPCA e taxa legal (Selic menos IPCA). Na fase pré-judicial, o TRT-9 registra IPCA e juros pela TR.</li>
+        <li>Aqui o mês de corte é setembro/2024 e o mês do ajuizamento já entra na fase judicial. Se o seu entendimento ou a decisão forem diferentes, edite as fases.</li>
+        <li>A ADC 58 ressalva a coisa julgada: processos com critério já definido seguem o que foi decidido.</li>
+      </ul></div>
+    <div class="card only-exp">
+      <div class="grid">
+        <label class="f"><span>Acúmulo da correção</span><select data-opt="corrAcum"><option value="composto">Composto (produto dos índices)</option><option value="simples">Simples (soma dos índices)</option></select></label>
+        <label class="f"><span>Acúmulo dos juros</span><select data-opt="jurosAcum"><option value="simples">Simples (soma mensal sobre o valor corrigido)</option><option value="composto">Composto</option></select></label>
+      </div>
+      <p class="tip">Siga o que a sentença ou o PJe-Calc adotar. Padrão desta ferramenta: correção composta e juros somados sobre o principal corrigido.</p>
+    </div>
+
+    <h3>Índices mensais <span id="idxStatus"></span></h3>
+    <div class="note warn"><b>Nenhum índice vem pronto.</b> Você preenche cada mês, em % ao mês (ex.: 0,44). Os campos em vermelho são os que o cálculo precisa; os acinzentados não são usados com as fases atuais.</div>
+    <details>
+      <summary>Onde buscar cada índice</summary>
+      <dl class="guide">
+        <dt>IPCA-E e Selic (tabelas da Justiça do Trabalho)</dt>
+        <dd>A Justiça do Trabalho publica as tabelas de atualização (Resolução CSJT 380/2024). Exemplo: página &quot;Atualização de Débitos Trabalhistas&quot; do TRT-2 (<a href="https://ww2.trt2.jus.br/servicos/consultas/tabelas-praticas/atualizacao-de-debitos-trabalhistas" target="_blank" rel="noopener">abrir</a>). IPCA-E e Selic não estão disponíveis para o mês em curso.</dd>
+        <dt>Selic (variação mensal)</dt>
+        <dd>Banco Central, série 4390, &quot;Selic acumulada no mês&quot;, em % ao mês (<a href="https://dadosabertos.bcb.gov.br/dataset/4390-taxa-de-juros---selic-acumulada-no-mes" target="_blank" rel="noopener">abrir</a>).</dd>
+        <dt>IPCA (variação mensal)</dt>
+        <dd>IBGE, índice nacional de preços ao consumidor amplo, variação mensal (<a href="https://www.ibge.gov.br" target="_blank" rel="noopener">ibge.gov.br</a>, área de índices de preços).</dd>
+        <dt>TR (variação mensal)</dt>
+        <dd>Banco Central (série mensal da Taxa Referencial) ou a tabela de atualização da Justiça do Trabalho. Desde 2017 a TR costuma ser 0,00%, mas confirme mês a mês.</dd>
+        <dt>Taxa legal (opcional)</dt>
+        <dd>Se o Banco Central divulgar a taxa legal mensal, informe-a aqui. Em branco, o app usa Selic menos IPCA do mês, com piso em zero (art. 406, §3º, do Código Civil).</dd>
+      </dl>
+    </details>
+    <div class="card">
+      <div class="grid">
+        <label class="f"><span>Colar série</span><select id="idxSerie"><option value="IPCAE">IPCA-E</option><option value="IPCA">IPCA</option><option value="SELIC">Selic</option><option value="TR">TR</option><option value="TXLEGAL">Taxa legal</option></select></label>
+        <label class="f" style="grid-column:1/-1"><span>Valores (uma linha por mês)</span><textarea id="idxPaste" placeholder="2024-09;0,44&#10;2024-10;0,56&#10;ou: 09/2024 0,44"></textarea></label>
+      </div>
+      <div class="btnbar"><button class="btn" data-act="idx-import">Importar valores colados</button><button class="btn" data-act="idx-refresh">Atualizar lista de meses</button></div>
+    </div>
+    <div id="idxTable"></div>
+    <div class="nextprev"><button class="btn" data-act="prev">Voltar</button><button class="btn primary" data-act="next">Ver resultado</button></div>
+  </section>
+
+  <!-- 6 RESULTADO -->
+  <section class="panel" id="s6">
+    <h2>Resultado</h2>
+    <div id="resBody"></div>
+    <div class="btnbar">
+      <button class="btn primary" data-act="pdf">Baixar PDF da memória de cálculo</button>
+      <button class="btn" data-act="csv">Exportar para Excel (CSV)</button>
+      <button class="btn" data-act="salvar">Salvar cálculo para reabrir depois</button>
+    </div>
+    <details open>
+      <summary>Premissas, limites e fontes</summary>
+      <ul class="clean">
+        <li><b>Correção e juros:</b> ADC 58/59 e ADIs 5867/6021 (STF); Lei 14.905/2024 (arts. 389 e 406 do Código Civil), na aplicação do TST; art. 39 da Lei 8.177/91.</li>
+        <li><b>Início da correção dos salários:</b> Súmula 381 do TST (índice do mês seguinte ao da prestação, a partir do dia 1º, se passado o 5º dia útil).</li>
+        <li><b>Reflexos:</b> o DSR usa fator médio; 13º, férias e aviso entram como uma linha, vencida na rescisão; FGTS dos meses entra mês a mês. São premissas simplificadas, editáveis no modo Experiente.</li>
+        <li><b>Multa do FGTS:</b> calculada sobre o saldo informado mais o FGTS lançado, em valores nominais.</li>
+        <li><b>Fora do escopo desta versão:</b> INSS, imposto de renda, honorários, custas, salários diferentes ao longo do tempo, hora reduzida noturna, abatimentos e pagamentos parciais. Para liquidação oficial, use o PJe-Calc quando exigido.</li>
+        <li><b>Antes de usar:</b> conferir sentença, súmulas e jurisprudência nas fontes oficiais; nunca confiar em citação sem verificar. A decisão, a revisão e a assinatura são do advogado.</li>
+      </ul>
+    </details>
+    <div class="nextprev"><button class="btn" data-act="prev">Voltar</button><span></span></div>
+  </section>
+</main>
+
+<footer class="bar">
+  <div class="wrap">
+    <div><span class="fine">Total atualizado</span><br><strong id="barTotal">R$ 0,00</strong> <span class="pill warn" id="barPill">provisório</span></div>
+    <button class="btn primary" data-s="6">Ver resultado</button>
+  </div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+/* ===== MOTOR DE CÁLCULO (sem dependências, sem rede) ===== */
+var ENGINE = (function () {
+  'use strict';
+  var MS = 864e5;
+
+  /* ---------- datas ---------- */
+  function pd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function addDays(d, n) { return new Date(d.getTime() + n * MS); }
+  function addMonths(d, n) {
+    var y = d.getUTCFullYear(), m = d.getUTCMonth() + n, day = d.getUTCDate();
+    var last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m, Math.min(day, last)));
+  }
+  function ymOf(d) { return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+  function ymStr(i) { var y = Math.floor(i / 12), m = i % 12 + 1; return y + '-' + (m < 10 ? '0' : '') + m; }
+  function ymParse(s) {
+    var m = /^\s*(\d{4})-(\d{1,2})\s*$/.exec(s || ''); if (!m) return null;
+    var mo = +m[2]; if (mo < 1 || mo > 12) return null; return (+m[1]) * 12 + mo - 1;
+  }
+  function ymLabel(i) { var s = ymStr(i); return s.slice(5) + '/' + s.slice(0, 4); }
+  function yearsBetween(a, b) { var y = b.getUTCFullYear() - a.getUTCFullYear(); if (addMonths(a, 12 * y) > b) y--; return Math.max(0, y); }
+  function fullMonths(a, end) {
+    var n = (end.getUTCFullYear() - a.getUTCFullYear()) * 12 + (end.getUTCMonth() - a.getUTCMonth());
+    while (n > 0 && addMonths(a, n) > end) n--;
+    if (n < 0) n = 0;
+    var rest = Math.round((end - addMonths(a, n)) / MS);
+    return { n: n, rest: rest };
+  }
+
+  /* ---------- números ---------- */
+  function num(s) {
+    if (typeof s === 'number') return isFinite(s) ? s : 0;
+    s = String(s == null ? '' : s).trim().replace(/\s|R\$|%/g, '');
+    if (!s) return 0;
+    if (s.indexOf(',') >= 0) { s = s.replace(/\./g, '').replace(',', '.'); }
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) { s = s.replace(/\./g, ''); }
+    var v = parseFloat(s); return isFinite(v) ? v : 0;
+  }
+  function r2(x) { return Math.round((x + Number.EPSILON) * 100) / 100; }
+  function has(s) { return s !== undefined && s !== null && String(s).trim() !== ''; }
+
+  /* ---------- tabelas de regras ---------- */
+  var REGRAS = {
+    sem_justa_causa: { nome: 'Dispensa sem justa causa', aviso: 1, decimo: true, ferias: true, multa: 0.4 },
+    rescisao_indireta: { nome: 'Rescisão indireta', aviso: 1, decimo: true, ferias: true, multa: 0.4 },
+    acordo_484a: { nome: 'Acordo (art. 484-A da CLT)', aviso: 0.5, decimo: true, ferias: true, multa: 0.2 },
+    pedido_demissao: { nome: 'Pedido de demissão', aviso: 0, decimo: true, ferias: true, multa: 0 },
+    termino_contrato: { nome: 'Término de contrato determinado', aviso: 0, decimo: true, ferias: true, multa: 0 },
+    justa_causa: { nome: 'Dispensa por justa causa', aviso: 0, decimo: false, ferias: false, multa: 0 }
+  };
+
+  var TIPOS = {
+    he: { nome: 'Horas extras', dsr: true, r13: true, fer: true, aviso: true, fgts: true },
+    noturno: { nome: 'Adicional noturno', dsr: true, r13: true, fer: true, aviso: true, fgts: true },
+    insal: { nome: 'Insalubridade', dsr: false, r13: true, fer: true, aviso: true, fgts: true },
+    peric: { nome: 'Periculosidade', dsr: false, r13: true, fer: true, aviso: true, fgts: true },
+    intervalo: { nome: 'Intervalo intrajornada (art. 71, §4º, CLT)', dsr: false, r13: false, fer: false, aviso: false, fgts: false },
+    fgtsnd: { nome: 'FGTS não depositado', dsr: false, r13: false, fer: false, aviso: false, fgts: false },
+    outro: { nome: 'Outra parcela mensal', dsr: false, r13: false, fer: false, aviso: false, fgts: false }
+  };
+
+  var GRUPOS = [
+    ['rescisorias', 'Verbas rescisórias'],
+    ['adicionais', 'Adicionais e horas (principal)'],
+    ['reflexos', 'Reflexos'],
+    ['fgts', 'FGTS e multa do FGTS'],
+    ['multas', 'Multas (arts. 467 e 477 da CLT)'],
+    ['descontos', 'Descontos e compensações'],
+    ['danos', 'Danos morais e materiais'],
+    ['manuais', 'Lançamentos manuais / cálculo anterior']
+  ];
+
+  var SERIES = {
+    IPCAE: 'IPCA-E', IPCA: 'IPCA', SELIC: 'Selic', TR: 'TR', TXLEGAL: 'Taxa legal (opcional)'
+  };
+
+  /* ---------- estado padrão ---------- */
+  function todayISO() { return iso(new Date()); }
+  function defaults() {
+    var t = todayISO(), tm = ymOf(pd(t));
+    return {
+      v: 1,
+      caso: { ref: 'Reclamante A', modo: 'inicial', nivel: 'iniciante', ajuizamento: '', dataBase: t, ultimoMes: ymStr(tm - 1) },
+      contrato: {
+        admissao: '', dispensa: '', tipo: 'sem_justa_causa', salario: '', variaveis: '', divisor: '220',
+        diasSaldo: '', avisoTrabalhado: false, feriasVencSimples: '0', feriasVencDobro: '0', saldoFgts: '',
+        incMulta477: false, incMulta467: false
+      },
+      verbas: { saldo: true, aviso: true, decimo: true, ferias: true, fgts: true, multaFgts: true },
+      adicionais: [], danos: [], manuais: [], descontos: [],
+      fasesAuto: true, fases: [],
+      opcoes: { corrAcum: 'composto', jurosAcum: 'simples' },
+      idx: { IPCAE: {}, IPCA: {}, SELIC: {}, TR: {}, TXLEGAL: {} }
+    };
+  }
+
+  /* ---------- fases (regime de correção e juros) ---------- */
+  var CORTE = ymParse('2024-09'); // 1º mês cheio sob a Lei 14.905/2024 (vigência em 30/08/2024)
+  function fasesAuto(S) {
+    var aj = pd(S.caso.ajuizamento), ajm = aj ? ymOf(aj) : null, P = [];
+    var preEnd = ajm == null ? Infinity : ajm - 1;
+    var e1 = Math.min(preEnd, CORTE - 1);
+    P.push({ nome: 'Pré-judicial até ago/2024', de: '', ate: ymStr(e1), corr: 'IPCAE', juros: 'TR', fixo: '' });
+    if (preEnd >= CORTE) P.push({ nome: 'Pré-judicial a partir de set/2024', de: ymStr(CORTE), ate: preEnd === Infinity ? '' : ymStr(preEnd), corr: 'IPCA', juros: 'TR', fixo: '' });
+    if (ajm != null) {
+      if (ajm <= CORTE - 1) P.push({ nome: 'Judicial até ago/2024 (Selic)', de: ymStr(ajm), ate: ymStr(CORTE - 1), corr: 'SELIC', juros: 'NENHUM', fixo: '' });
+      P.push({ nome: 'Judicial a partir de set/2024 (IPCA + taxa legal)', de: ymStr(Math.max(ajm, CORTE)), ate: '', corr: 'IPCA', juros: 'TXLEGAL', fixo: '' });
+    }
+    return P;
+  }
+  function fasesDe(S) { return S.fasesAuto ? fasesAuto(S) : (S.fases || []); }
+  function parseFases(list) {
+    return list.map(function (f) {
+      var de = f.de ? ymParse(f.de) : -Infinity, ate = f.ate ? ymParse(f.ate) : Infinity;
+      return { nome: f.nome, de: de == null ? -Infinity : de, ate: ate == null ? Infinity : ate, corr: f.corr, juros: f.juros, fixo: num(f.fixo) };
+    });
+  }
+
+  /* ---------- verbas mensais dos adicionais ---------- */
+  function valorMensal(it, S) {
+    var sal = num(S.contrato.salario), div = num(S.contrato.divisor) || 220, hora = sal / div;
+    switch (it.tipo) {
+      case 'he': { var ad = num(it.ad); var f = it.apenasAd ? ad / 100 : 1 + ad / 100; return hora * f * num(it.horas); }
+      case 'noturno': return hora * (num(it.ad) / 100) * num(it.horas);
+      case 'insal': return (num(it.pct) / 100) * num(it.base);
+      case 'peric': return (num(it.pct) / 100) * (has(it.base) ? num(it.base) : sal);
+      case 'intervalo': return hora * 1.5 * (num(it.minutos) / 60) * num(it.dias);
+      case 'fgtsnd': return (num(it.pct) / 100) * (has(it.base) ? num(it.base) : sal);
+      default: return num(it.valor);
+    }
+  }
+
+  /* ---------- lançamentos (antes da atualização) ---------- */
+  function buildLedger(S, avisos, alertas) {
+    var L = [], info = {};
+    var c = S.contrato, regra = REGRAS[c.tipo] || REGRAS.sem_justa_causa;
+    var sal = num(c.salario), vari = num(c.variaveis), rem = sal + vari;
+    var adm = pd(c.admissao), dis = pd(c.dispensa);
+    var temContrato = !!(adm && dis && sal > 0 && dis >= adm);
+    var mesResc = null, diasInd = 0, fgtsAcc = 0;
+    function add(grupo, desc, valor, mesIni, tag, nota) {
+      valor = r2(valor);
+      if (!valor) return;
+      L.push({ grupo: grupo, desc: desc, valor: valor, mesIni: mesIni, tag: tag || '', nota: nota || '' });
+      if (tag === 'fgts') fgtsAcc += valor;
+    }
+    if (c.admissao && c.dispensa && adm && dis && dis < adm) avisos.push('A data de dispensa é anterior à admissão.');
+    if (temContrato) {
+      var anos = yearsBetween(adm, dis);
+      var diasAv = Math.min(90, 30 + 3 * anos);
+      diasInd = (regra.aviso > 0 && !c.avisoTrabalhado && S.verbas.aviso) ? Math.round(diasAv * regra.aviso) : 0;
+      var proj = addDays(dis, diasInd);
+      var venc = addDays(proj, 10);
+      mesResc = ymOf(venc);
+      info.anos = anos; info.diasAviso = diasAv; info.diasIndenizados = diasInd;
+      info.dataProjetada = iso(proj); info.vencimento = iso(venc);
+      var vtxt = 'venc. ' + iso(venc).split('-').reverse().join('/');
+      var base13 = 0;
+
+      // saldo de salário
+      if (S.verbas.saldo) {
+        var diasS = has(c.diasSaldo) ? num(c.diasSaldo) : Math.min(30, dis.getUTCDate());
+        info.diasSaldo = diasS;
+        var saldo = rem / 30 * diasS;
+        add('rescisorias', 'Saldo de salário (' + diasS + ' dias)', saldo, mesResc, 'sal', vtxt);
+        base13 += r2(saldo);
+      }
+      // aviso prévio
+      if (diasInd > 0) {
+        var av = rem / 30 * diasInd;
+        add('rescisorias', 'Aviso prévio indenizado (' + diasInd + ' dias)', av, mesResc, 'sal', 'Lei 12.506/2011; ' + vtxt);
+        base13 += r2(av);
+      }
+      // 13º proporcional
+      var avos13 = 0;
+      if (regra.decimo && S.verbas.decimo) {
+        var ano = proj.getUTCFullYear(), start = adm > new Date(Date.UTC(ano, 0, 1)) ? adm : new Date(Date.UTC(ano, 0, 1));
+        for (var mo = 0; mo <= proj.getUTCMonth(); mo++) {
+          var ms = new Date(Date.UTC(ano, mo, 1)), me = new Date(Date.UTC(ano, mo + 1, 0));
+          if (me > proj) me = proj;
+          var s0 = ms > start ? ms : start;
+          if (me >= s0) { var d = Math.round((me - s0) / MS) + 1; if (d >= 15) avos13++; }
+        }
+        info.avos13 = avos13;
+        var v13 = rem / 12 * avos13;
+        add('rescisorias', '13º salário proporcional (' + avos13 + '/12)', v13, mesResc, 'sal', vtxt);
+        base13 += r2(v13);
+      }
+      // férias proporcionais + 1/3
+      var avosF = 0, ferProp = 0;
+      if (regra.ferias && S.verbas.ferias) {
+        var k = yearsBetween(adm, proj), anniv = addMonths(adm, 12 * k);
+        var fm = fullMonths(anniv, addDays(proj, 1));
+        avosF = Math.min(12, fm.n + (fm.rest >= 15 ? 1 : 0));
+        info.avosFerias = avosF;
+        ferProp = rem / 12 * avosF * 4 / 3;
+        add('rescisorias', 'Férias proporcionais + 1/3 (' + avosF + '/12)', ferProp, mesResc, '', vtxt);
+      }
+      // férias vencidas
+      var fvs = num(c.feriasVencSimples), fvd = num(c.feriasVencDobro), ferVenc = 0;
+      if (fvs > 0) { var x = rem * 4 / 3 * fvs; ferVenc += x; add('rescisorias', 'Férias vencidas + 1/3 (' + fvs + ' período(s))', x, mesResc, '', vtxt); }
+      if (fvd > 0) { var y = rem * 4 / 3 * 2 * fvd; ferVenc += y; add('rescisorias', 'Férias vencidas em dobro + 1/3 (' + fvd + ' período(s))', y, mesResc, '', 'art. 137 CLT; ' + vtxt); }
+      // FGTS sobre verbas rescisórias (Súmula 305 TST: incide sobre aviso prévio)
+      if (S.verbas.fgts && base13 > 0) add('fgts', 'FGTS 8% sobre verbas rescisórias', base13 * 0.08, mesResc, 'fgts', vtxt);
+      // multas
+      if (c.incMulta477) add('multas', 'Multa do art. 477, §8º, da CLT (1 remuneração)', rem, mesResc, '', 'confirmar cabimento (atraso no pagamento das verbas)');
+      if (c.incMulta467) {
+        var b467 = 0; L.forEach(function (l) { if (l.grupo === 'rescisorias') b467 += l.valor; });
+        add('multas', 'Multa do art. 467 da CLT (50% das verbas incontroversas)', b467 * 0.5, mesResc, '', 'confirmar base e cabimento');
+      }
+    } else if (S.caso.modo === 'inicial' && (c.admissao || c.dispensa || c.salario)) {
+      avisos.push('Para calcular as verbas rescisórias, informe admissão, dispensa e salário.');
+    }
+
+    // ---- descontos e compensações (valores negativos, vencimento da rescisão salvo mês informado)
+    var somaComp = 0;
+    (S.descontos || []).forEach(function (ds) {
+      var v = r2(num(ds.valor)); if (!(v > 0)) return;
+      var nome = (ds.desc && ds.desc.trim()) || (ds.tipo === 'adiantamento' ? 'Adiantamento salarial' : ds.tipo === 'dano' ? 'Desconto por dano causado pelo empregado' : 'Desconto');
+      var mi = has(ds.mes) ? ymParse(ds.mes) : mesResc;
+      if (mi == null) { avisos.push('Desconto "' + nome + '": informe o mês (AAAA-MM) ou preencha as datas do contrato na etapa 2.'); return; }
+      L.push({ grupo: 'descontos', desc: nome, valor: -v, mesIni: mi, tag: '', nota: has(ds.mes) ? '' : 'no vencimento da rescisão' });
+      if (ds.tipo !== 'adiantamento') somaComp += v;
+      if (ds.tipo === 'dano') alertas.push('Desconto por dano (art. 462, §1º, da CLT): só é lícito se previsto em contrato ou em caso de dolo do empregado. Confirme o fundamento.');
+    });
+    if (somaComp > rem && rem > 0) alertas.push('Compensações na rescisão acima de uma remuneração: o art. 477, §5º, da CLT limita a compensação a esse valor. Confira.');
+
+    // ---- adicionais, horas e reflexos
+    S.adicionais.forEach(function (it, ix) {
+      var t = TIPOS[it.tipo] || TIPOS.outro, nome = (it.desc && it.desc.trim()) || t.nome;
+      var a = ymParse(it.inicio), b = ymParse(it.fim);
+      if (a == null || b == null || b < a) { avisos.push('Item "' + nome + '": informe mês inicial e final no formato AAAA-MM.'); return; }
+      if (it.tipo === 'insal' && !has(it.base)) { avisos.push('Insalubridade: informe a base de cálculo (ex.: salário mínimo ou a base fixada na sentença).'); return; }
+      if (!(sal > 0) && ['he', 'noturno', 'intervalo', 'peric', 'fgtsnd'].indexOf(it.tipo) >= 0 && !has(it.base)) { avisos.push('Item "' + nome + '": informe o salário na etapa 2.'); return; }
+      var v = r2(valorMensal(it, S)); if (!(v > 0)) { avisos.push('Item "' + nome + '": valor mensal zerado; confira os campos.'); return; }
+      var n = b - a + 1, isFgts = it.tipo === 'fgtsnd';
+      var dsrF = it.r_dsr ? num(it.dsrFator) / 100 : 0;
+      var d = r2(v * dsrF);
+      var rotulo = nome + ' - ' + ymLabel(a) + ' a ' + ymLabel(b);
+      for (var m = a; m <= b; m++) {
+        add(isFgts ? 'fgts' : 'adicionais', nome + ' - ' + ymLabel(m), v, m + 1, isFgts ? 'fgts' : '', 'Súmula 381 TST: índice do mês seguinte');
+        if (d) add('reflexos', 'DSR sobre ' + nome + ' - ' + ymLabel(m), d, m + 1, '', '');
+        if (it.r_fgts && !isFgts) add('fgts', 'FGTS 8% sobre ' + nome + ' - ' + ymLabel(m), (v + d) * 0.08, m + 1, 'fgts', '');
+      }
+      var tot = (v + d) * n, mr = mesResc != null ? mesResc : b + 2;
+      var r13 = 0, rF = 0, rA = 0;
+      if (it.r_13) { r13 = tot / 12; add('reflexos', 'Reflexo no 13º - ' + rotulo, r13, mr, '', 'exigível na rescisão (premissa)'); }
+      if (it.r_fer) { rF = tot / 12 * 4 / 3; add('reflexos', 'Reflexo nas férias + 1/3 - ' + rotulo, rF, mr, '', 'exigível na rescisão (premissa)'); }
+      if (it.r_aviso && diasInd > 0) { rA = (v + d) * diasInd / 30; add('reflexos', 'Reflexo no aviso prévio - ' + rotulo, rA, mr, '', 'média simples dos meses informados'); }
+      if (it.r_fgts && !isFgts && (r13 || rA)) add('fgts', 'FGTS 8% sobre reflexos (13º e aviso) - ' + rotulo, (r13 + rA) * 0.08, mr, 'fgts', '');
+    });
+
+    // multa do FGTS (depende de todo o FGTS lançado)
+    if (temContrato && S.verbas.multaFgts && regra.multa > 0) {
+      var saldoFgts = num(S.contrato.saldoFgts);
+      var baseM = saldoFgts + fgtsAcc;
+      info.baseMultaFgts = r2(baseM);
+      add('fgts', 'Multa de ' + Math.round(regra.multa * 100) + '% do FGTS (base: saldo informado + FGTS lançado)', baseM * regra.multa, mesResc, '', 'base nominal; confirmar saldo atualizado');
+    }
+
+    // ---- danos
+    var aj = pd(S.caso.ajuizamento);
+    S.danos.forEach(function (dn) {
+      var nome = (dn.desc && dn.desc.trim()) || (dn.tipo === 'material' ? 'Dano material' : dn.tipo === 'estetico' ? 'Dano estético' : 'Dano moral');
+      var v = num(dn.valor); if (!(v !== 0)) return;
+      var mes = null, nota = '';
+      if (dn.marco === 'ajuizamento') { if (aj) { mes = ymOf(aj); nota = 'marco: ajuizamento'; } else avisos.push('Dano "' + nome + '": informe a data de ajuizamento na etapa 1.'); }
+      else { var dd = pd(dn.data); if (dd) { mes = ymOf(dd); nota = dn.marco === 'evento' ? 'marco: data do evento' : 'marco: arbitramento/decisão'; } else avisos.push('Dano "' + nome + '": informe a data do marco de atualização.'); }
+      if (mes != null) L.push({ grupo: 'danos', desc: nome, valor: r2(v), mesIni: mes, tag: '', nota: nota });
+    });
+
+    // ---- manuais
+    S.manuais.forEach(function (mn) {
+      var v = num(mn.valor); if (!v) return;
+      var mi = ymParse(mn.mes), nome = (mn.desc && mn.desc.trim()) || 'Lançamento manual';
+      if (mi == null) { avisos.push('Lançamento "' + nome + '": informe o mês inicial da correção (AAAA-MM).'); return; }
+      L.push({ grupo: 'manuais', desc: nome, valor: r2(v), mesIni: mi, tag: '', nota: '' });
+    });
+
+    return { lines: L, info: info };
+  }
+
+  /* ---------- atualização ---------- */
+  function compute(S) {
+    var avisos = [], alertas = [];
+    var built = buildLedger(S, avisos, alertas);
+    var ult = ymParse(S.caso.ultimoMes);
+    if (ult == null) avisos.push('Informe o mês do último índice publicado (AAAA-MM) na etapa 1.');
+    if (!pd(S.caso.ajuizamento)) avisos.push('Informe a data de ajuizamento: sem ela, todo o período é tratado como pré-judicial.');
+    var fases = parseFases(fasesDe(S));
+    var need = {}, faltam = {}, semFase = {};
+    Object.keys(SERIES).forEach(function (k) { need[k] = {}; faltam[k] = {}; });
+    function findFase(m) { for (var i = 0; i < fases.length; i++) { if (m >= fases[i].de && m <= fases[i].ate) return fases[i]; } return null; }
+    function get(serie, m) {
+      var key = ymStr(m); need[serie][key] = 1;
+      var raw = (S.idx[serie] || {})[key];
+      if (!has(raw)) { faltam[serie][key] = 1; return 0; }
+      return num(raw);
+    }
+    function getOpt(serie, m) { var raw = (S.idx[serie] || {})[ymStr(m)]; return has(raw) ? num(raw) : null; }
+    var corrSimples = S.opcoes.corrAcum === 'simples', jurosComposto = S.opcoes.jurosAcum === 'composto';
+
+    var minMes = null;
+    var lines = built.lines.map(function (l) {
+      if (minMes == null || l.mesIni < minMes) minMes = l.mesIni;
+      var prod = 1, sum = 0, jsum = 0, jprod = 1;
+      if (ult != null) {
+        for (var m = l.mesIni; m <= ult; m++) {
+          var ph = findFase(m);
+          if (!ph) { semFase[ymStr(m)] = 1; continue; }
+          if (ph.corr !== 'NENHUM') { var v = get(ph.corr, m); prod *= 1 + v / 100; sum += v / 100; }
+          var j = 0;
+          if (ph.juros === 'TR') j = get('TR', m);
+          else if (ph.juros === 'TXLEGAL') { var t = getOpt('TXLEGAL', m); j = t != null ? t : Math.max(0, get('SELIC', m) - get('IPCA', m)); }
+          else if (ph.juros === 'FIXO') j = ph.fixo;
+          jsum += j / 100; jprod *= 1 + j / 100;
+        }
+      }
+      var F = corrSimples ? 1 + sum : prod, J = jurosComposto ? jprod - 1 : jsum;
+      var corrigido = r2(l.valor * F), juros = r2(corrigido * J);
+      return {
+        grupo: l.grupo, desc: l.desc, nota: l.nota, mesIni: l.mesIni, valor: l.valor,
+        correcao: r2(corrigido - l.valor), juros: juros, total: r2(corrigido + juros), fator: F, jurosPct: J
+      };
+    });
+
+    var resumo = {}, total = { valor: 0, correcao: 0, juros: 0, total: 0 };
+    GRUPOS.forEach(function (g) { resumo[g[0]] = { valor: 0, correcao: 0, juros: 0, total: 0, n: 0 }; });
+    lines.forEach(function (l) {
+      var r = resumo[l.grupo];
+      ['valor', 'correcao', 'juros', 'total'].forEach(function (k) { r[k] = r2(r[k] + l[k]); total[k] = r2(total[k] + l[k]); });
+      r.n++;
+    });
+
+    function keys(o) { return Object.keys(o).sort(); }
+    var out = {
+      lines: lines, resumo: resumo, total: total, info: built.info, avisos: avisos, alertas: alertas.filter(function (a, i) { return alertas.indexOf(a) === i; }),
+      need: {}, faltam: {}, semFase: keys(semFase), minMes: minMes, ult: ult,
+      fases: fasesDe(S)
+    };
+    Object.keys(SERIES).forEach(function (k) { out.need[k] = keys(need[k]); out.faltam[k] = keys(faltam[k]); });
+    var nFalt = 0; Object.keys(out.faltam).forEach(function (k) { nFalt += out.faltam[k].length; });
+    out.nFaltam = nFalt;
+    out.provisorio = nFalt > 0 || out.semFase.length > 0 || ult == null || !pd(S.caso.ajuizamento) || avisos.length > 0;
+    return out;
+  }
+
+  /* ---------- importação de séries (colar texto) ---------- */
+  function parseSerie(text) {
+    var out = {}, bad = 0;
+    String(text || '').split(/\r?\n/).forEach(function (ln) {
+      ln = ln.trim(); if (!ln) return;
+      var m = /^(\d{4})-(\d{1,2})\s*[;\t :]\s*(-?[\d.,]+)/.exec(ln), y, mo, v;
+      if (m) { y = m[1]; mo = m[2]; v = m[3]; }
+      else {
+        m = /^(\d{1,2})\/(\d{4})\s*[;\t :]\s*(-?[\d.,]+)/.exec(ln);
+        if (m) { y = m[2]; mo = m[1]; v = m[3]; }
+      }
+      if (!m) { bad++; return; }
+      mo = +mo; if (mo < 1 || mo > 12) { bad++; return; }
+      out[y + '-' + (mo < 10 ? '0' : '') + mo] = v;
+    });
+    return { map: out, bad: bad };
+  }
+
+  /* ---------- caso fictício (índices FICTÍCIOS, só para treinar) ---------- */
+  function exemplo() {
+    var S = defaults();
+    S.caso.ref = 'Reclamante A (caso fictício)';
+    S.caso.ajuizamento = '2025-03-10'; S.caso.dataBase = '2026-11-22'; S.caso.ultimoMes = '2026-10';
+    S.contrato.admissao = '2021-02-01'; S.contrato.dispensa = '2024-11-15';
+    S.contrato.salario = '2500,00'; S.contrato.saldoFgts = '9000,00'; S.contrato.incMulta477 = true;
+    S.adicionais = [
+      { tipo: 'he', desc: '', inicio: '2022-03', fim: '2024-10', horas: '20', ad: '50', apenasAd: false, r_dsr: true, dsrFator: '16,67', r_13: true, r_fer: true, r_aviso: true, r_fgts: true },
+      { tipo: 'insal', desc: '', inicio: '2023-01', fim: '2024-10', pct: '20', base: '1500,00', r_dsr: false, dsrFator: '16,67', r_13: true, r_fer: true, r_aviso: true, r_fgts: true }
+    ];
+    S.danos = [{ tipo: 'moral', desc: '', valor: '5000,00', marco: 'ajuizamento', data: '' }];
+    S.manuais = [];
+    var a = ymParse('2021-01'), b = ymParse('2026-10');
+    for (var m = a; m <= b; m++) {
+      var k = ymStr(m), w = ((m * 37) % 25) / 100;
+      S.idx.IPCAE[k] = String((0.30 + w).toFixed(2)).replace('.', ',');
+      S.idx.IPCA[k] = String((0.28 + w).toFixed(2)).replace('.', ',');
+      S.idx.SELIC[k] = String((0.80 + w / 2).toFixed(2)).replace('.', ',');
+      S.idx.TR[k] = '0,00';
+    }
+    return S;
+  }
+
+  return {
+    defaults: defaults, compute: compute, fasesAuto: fasesAuto, parseSerie: parseSerie, exemplo: exemplo,
+    num: num, r2: r2, pd: pd, iso: iso, ymParse: ymParse, ymStr: ymStr, ymLabel: ymLabel, ymOf: ymOf, has: has,
+    REGRAS: REGRAS, TIPOS: TIPOS, GRUPOS: GRUPOS, SERIES: SERIES, valorMensal: valorMensal
+  };
+})();
+
+</script>
+<script>
+/* ===== INTERFACE ===== */
+(function () {
+  'use strict';
+  var E = ENGINE, S = E.defaults(), step = 1, raf = 0, armed = null;
+  var LAST = null;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function brl(v) { return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+  function nb(v) { return (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function getPath(o, p) { return p.split('.').reduce(function (a, k) { return a == null ? a : a[k]; }, o); }
+  function setPath(o, p, v) { var a = p.split('.'); for (var i = 0; i < a.length - 1; i++) o = o[a[i]]; o[a[a.length - 1]] = v; }
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 4200); }
+  function fmtDate(iso) { return iso ? iso.split('-').reverse().join('/') : ''; }
+
+  /* ---------- formulários fixos ---------- */
+  function fillForm() {
+    $$('[data-k]').forEach(function (el) {
+      var v = getPath(S, el.dataset.k);
+      if (el.type === 'radio') el.checked = (v === el.value);
+      else if (el.type === 'checkbox') el.checked = !!v;
+      else el.value = v == null ? '' : v;
+    });
+    document.body.dataset.nivel = S.caso.nivel;
+    $$('[data-act="nivel"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === S.caso.nivel)); });
+  }
+
+  /* ---------- listas dinâmicas ---------- */
+  function f(label, html, tip) { return '<label class="f"><span>' + label + '</span>' + html + (tip ? '<small class="tip ini">' + tip + '</small>' : '') + '</label>'; }
+  function inp(list, i, fld, val, ph, type) { return '<input type="' + (type || 'text') + '" ' + (type === 'date' ? '' : 'inputmode="' + (type === 'text' || !type ? 'decimal' : 'text') + '" ') + 'data-list="' + list + '" data-i="' + i + '" data-f="' + fld + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">'; }
+  function txt(list, i, fld, val, ph) { return '<input type="text" data-list="' + list + '" data-i="' + i + '" data-f="' + fld + '" value="' + esc(val) + '" placeholder="' + esc(ph || '') + '">'; }
+  function chk(list, i, fld, val, label) { return '<label class="chk"><input type="checkbox" data-list="' + list + '" data-i="' + i + '" data-f="' + fld + '"' + (val ? ' checked' : '') + '> ' + label + '</label>'; }
+  function sel(list, i, fld, val, opts, rerender) {
+    return '<select data-list="' + list + '" data-i="' + i + '" data-f="' + fld + '"' + (rerender ? ' data-rerender="1"' : '') + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+  }
+
+  function adicRow(it, i) {
+    var T = E.TIPOS[it.tipo] || E.TIPOS.outro, c = '';
+    var tipoOpts = Object.keys(E.TIPOS).map(function (k) { return [k, E.TIPOS[k].nome]; });
+    var head = '<div class="head"><span>Item ' + (i + 1) + '</span><button class="btn small danger" data-act="del" data-list="adicionais" data-i="' + i + '">Remover</button></div>';
+    var base = '<div class="grid">' + f('Tipo', sel('adicionais', i, 'tipo', it.tipo, tipoOpts, true)) +
+      f('Descrição (opcional)', txt('adicionais', i, 'desc', it.desc, T.nome)) +
+      f('Mês inicial (AAAA-MM)', txt('adicionais', i, 'inicio', it.inicio, '2022-03'), 'Primeiro mês de trabalho em que o direito foi violado.') +
+      f('Mês final (AAAA-MM)', txt('adicionais', i, 'fim', it.fim, '2024-10'));
+    switch (it.tipo) {
+      case 'he': c = f('Horas extras por mês (média)', inp('adicionais', i, 'horas', it.horas, '20'), 'Média mensal das horas extras devidas.') + f('Adicional (%)', inp('adicionais', i, 'ad', it.ad, '50'), '50% é o mínimo legal; use 100% para domingos/feriados ou o que a norma coletiva fixar.') + '<div>' + chk('adicionais', i, 'apenasAd', it.apenasAd, 'Pedir apenas o adicional (horas já pagas como simples)') + '</div>'; break;
+      case 'noturno': c = f('Horas noturnas por mês', inp('adicionais', i, 'horas', it.horas, '60')) + f('Adicional noturno (%)', inp('adicionais', i, 'ad', it.ad, '20'), 'O mínimo legal urbano é 20%. A hora reduzida não é aplicada aqui: ajuste as horas se for o caso.'); break;
+      case 'insal': c = f('Grau (%)', inp('adicionais', i, 'pct', it.pct, '20'), '10% mínimo, 20% médio, 40% máximo.') + f('Base de cálculo (R$)', inp('adicionais', i, 'base', it.base, '0,00'), 'Informe a base que a sentença ou a norma adotou (em regra, o salário mínimo).'); break;
+      case 'peric': c = f('Percentual (%)', inp('adicionais', i, 'pct', it.pct, '30')) + f('Base de cálculo (R$)', inp('adicionais', i, 'base', it.base, 'vazio = salário'), 'Em branco, usa o salário da etapa 2.'); break;
+      case 'intervalo': c = f('Minutos suprimidos por dia', inp('adicionais', i, 'minutos', it.minutos, '60')) + f('Dias por mês', inp('adicionais', i, 'dias', it.dias, '22')) + '<div class="tip">Cálculo do art. 71, §4º, da CLT (período suprimido + 50%), de natureza indenizatória: sem reflexos. Para contratos anteriores a 11/11/2017, confira o entendimento aplicável.</div>'; break;
+      case 'fgtsnd': c = f('Percentual (%)', inp('adicionais', i, 'pct', it.pct, '8')) + f('Base (R$)', inp('adicionais', i, 'base', it.base, 'vazio = salário'), 'Em branco, usa o salário da etapa 2. Informe a remuneração do período, se diferente.'); break;
+      default: c = f('Valor mensal (R$)', inp('adicionais', i, 'valor', it.valor, '0,00'));
+    }
+    var refl = '';
+    if (it.tipo !== 'intervalo' && it.tipo !== 'fgtsnd') {
+      refl = '<div class="checks"><strong class="fine">Reflexos:</strong>' +
+        chk('adicionais', i, 'r_dsr', it.r_dsr, 'DSR') +
+        '<span class="only-exp">' + f('Fator do DSR (%)', inp('adicionais', i, 'dsrFator', it.dsrFator, '16,67')) + '</span>' +
+        chk('adicionais', i, 'r_13', it.r_13, '13º') + chk('adicionais', i, 'r_fer', it.r_fer, 'Férias + 1/3') + chk('adicionais', i, 'r_aviso', it.r_aviso, 'Aviso prévio') + chk('adicionais', i, 'r_fgts', it.r_fgts, 'FGTS 8%') +
+        '</div><p class="tip ini">O fator do DSR é uma média (16,67% = 1/6). O valor exato depende dos dias úteis, domingos e feriados de cada mês: se precisar de precisão, use o PJe-Calc ou ajuste o fator no modo Experiente.</p>';
+    }
+    return '<div class="item">' + head + base + c + '</div>' + refl + '</div>';
+  }
+  function danoRow(d, i) {
+    var head = '<div class="head"><span>Dano ' + (i + 1) + '</span><button class="btn small danger" data-act="del" data-list="danos" data-i="' + i + '">Remover</button></div>';
+    return '<div class="item">' + head + '<div class="grid">' +
+      f('Natureza', sel('danos', i, 'tipo', d.tipo, [['moral', 'Dano moral (extrapatrimonial)'], ['material', 'Dano material'], ['estetico', 'Dano estético']])) +
+      f('Descrição (opcional)', txt('danos', i, 'desc', d.desc, '')) +
+      f('Valor (R$)', inp('danos', i, 'valor', d.valor, '0,00'), 'Valor pedido na inicial ou arbitrado.') +
+      f('Marco da atualização', sel('danos', i, 'marco', d.marco, [['ajuizamento', 'Data do ajuizamento'], ['arbitramento', 'Data do arbitramento/decisão'], ['evento', 'Data do evento danoso']], true)) +
+      (d.marco !== 'ajuizamento' ? f('Data do marco', '<input type="date" data-list="danos" data-i="' + i + '" data-f="data" value="' + esc(d.data) + '">') : '') +
+      '</div></div>';
+  }
+  function manRow(m, i) {
+    return '<div class="item"><div class="head"><span>Lançamento ' + (i + 1) + '</span><button class="btn small danger" data-act="del" data-list="manuais" data-i="' + i + '">Remover</button></div><div class="grid">' +
+      f('Descrição', txt('manuais', i, 'desc', m.desc, 'Ex.: Horas extras (cálculo homologado)')) +
+      f('Valor principal (R$)', inp('manuais', i, 'valor', m.valor, '0,00'), 'Use o valor histórico (sem correção). Valores negativos servem para abatimentos.') +
+      f('Mês inicial da correção (AAAA-MM)', txt('manuais', i, 'mes', m.mes, '2023-05'), 'Mês do primeiro índice a aplicar, conforme a decisão ou o cálculo anterior.') +
+      '</div></div>';
+  }
+  function descRow(d, i) {
+    return '<div class="item"><div class="head"><span>Desconto ' + (i + 1) + '</span><button class="btn small danger" data-act="del" data-list="descontos" data-i="' + i + '">Remover</button></div><div class="grid">' +
+      f('Tipo', sel('descontos', i, 'tipo', d.tipo, [['adiantamento', 'Adiantamento salarial'], ['dano', 'Dano causado pelo empregado'], ['outro', 'Outro desconto']])) +
+      f('Descrição (opcional)', txt('descontos', i, 'desc', d.desc, '')) +
+      f('Valor (R$)', inp('descontos', i, 'valor', d.valor, '0,00'), 'Informe o valor positivo; o app subtrai do total.') +
+      f('Mês do desconto (AAAA-MM, opcional)', txt('descontos', i, 'mes', d.mes, 'vazio = vencimento da rescisão'), 'Em branco, o desconto entra no vencimento da rescisão e recebe a mesma correção das verbas.') +
+      '</div></div>';
+  }
+  function renderLists() {
+    $('#descList').innerHTML = S.descontos.length ? S.descontos.map(descRow).join('') : '<p class="tip">Nenhum desconto lançado.</p>';
+    $('#adicList').innerHTML = S.adicionais.length ? S.adicionais.map(adicRow).join('') : '<p class="tip">Nenhum item. Use os botões acima para incluir horas extras, adicionais ou FGTS não depositado.</p>';
+    $('#danosList').innerHTML = S.danos.length ? S.danos.map(danoRow).join('') : '<p class="tip">Nenhum dano lançado.</p>';
+    $('#manList').innerHTML = S.manuais.length ? S.manuais.map(manRow).join('') : '<p class="tip">Nenhum lançamento manual.</p>';
+  }
+
+  /* ---------- fases ---------- */
+  var CORR = [['IPCAE', 'IPCA-E'], ['IPCA', 'IPCA'], ['SELIC', 'Selic (juros + correção)'], ['TR', 'TR'], ['NENHUM', 'Sem correção']];
+  var JUROS = [['NENHUM', 'Sem juros próprios'], ['TR', 'TR (art. 39, caput, Lei 8.177/91)'], ['TXLEGAL', 'Taxa legal (Selic - IPCA)'], ['FIXO', 'Percentual fixo ao mês']];
+  function label(opts, v) { var r = opts.filter(function (o) { return o[0] === v; })[0]; return r ? r[1] : v; }
+  function renderFases() {
+    var box = $('#fasesBox'), rows = S.fasesAuto ? E.fasesAuto(S) : S.fases, h;
+    if (S.fasesAuto) {
+      h = '<div class="tablewrap"><table><thead><tr><th>Fase</th><th>De</th><th>Até</th><th>Correção</th><th>Juros</th></tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr><td>' + esc(r.nome) + '</td><td>' + (r.de ? E.ymLabel(E.ymParse(r.de)) : 'início') + '</td><td>' + (r.ate ? E.ymLabel(E.ymParse(r.ate)) : 'em aberto') + '</td><td>' + esc(label(CORR, r.corr)) + '</td><td>' + esc(label(JUROS, r.juros)) + '</td></tr>'; }).join('') +
+        '</tbody></table></div><div class="btnbar"><button class="btn" data-act="fases-custom">Personalizar fases</button></div>';
+    } else {
+      h = '<div class="tablewrap"><table><thead><tr><th>Nome</th><th>De (AAAA-MM)</th><th>Até (AAAA-MM)</th><th>Correção</th><th>Juros</th><th>% fixo/mês</th><th></th></tr></thead><tbody>' +
+        rows.map(function (r, i) {
+          function sl(fld, opts) { return '<select data-fase="' + i + '" data-f="' + fld + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === r[fld] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
+          function tx(fld, ph) { return '<input type="text" data-fase="' + i + '" data-f="' + fld + '" value="' + esc(r[fld]) + '" placeholder="' + ph + '">'; }
+          return '<tr><td>' + tx('nome', 'Nome') + '</td><td>' + tx('de', 'vazio = início') + '</td><td>' + tx('ate', 'vazio = aberto') + '</td><td>' + sl('corr', CORR) + '</td><td>' + sl('juros', JUROS) + '</td><td>' + tx('fixo', '1,00') + '</td><td><button class="btn small danger" data-act="del-fase" data-i="' + i + '">Remover</button></td></tr>';
+        }).join('') +
+        '</tbody></table></div><div class="btnbar"><button class="btn" data-act="add-fase">Adicionar fase</button><button class="btn" data-act="fases-auto">Voltar ao padrão sugerido</button></div>' +
+        '<p class="tip">Valem a primeira fase que cobrir o mês. Se houver meses sem fase, o resultado fica marcado como provisório.</p>';
+    }
+    box.innerHTML = h;
+  }
+
+  /* ---------- tabelas de índices ---------- */
+  var SER = ['IPCAE', 'IPCA', 'SELIC', 'TR', 'TXLEGAL'];
+  function renderIdx(res) {
+    var box = $('#idxTable');
+    if (res.minMes == null || res.ult == null || res.ult < res.minMes) { box.innerHTML = '<p class="tip">Lance as verbas (etapas 2 a 4) e informe o mês do último índice (etapa 1). Depois a lista de meses aparece aqui.</p>'; return; }
+    var rows = '';
+    for (var m = res.minMes; m <= res.ult; m++) {
+      var k = E.ymStr(m);
+      rows += '<tr><td>' + E.ymLabel(m) + '</td>' + SER.map(function (s) {
+        return '<td><input type="text" inputmode="decimal" data-idx="' + s + '" data-m="' + k + '" value="' + esc((S.idx[s] || {})[k] || '') + '" placeholder="0,00"></td>';
+      }).join('') + '</tr>';
+    }
+    box.innerHTML = '<div class="tablewrap" style="max-height:460px"><table><thead><tr><th>Mês</th>' + SER.map(function (s) { return '<th>' + E.SERIES[s] + ' (% no mês)</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+    markIdx(res);
+  }
+  function markIdx(res) {
+    $$('[data-idx]').forEach(function (el) {
+      var s = el.dataset.idx, k = el.dataset.m, needed = res.need[s].indexOf(k) >= 0;
+      el.classList.toggle('miss', needed && !String(el.value).trim());
+      el.classList.toggle('na', !needed);
+    });
+    var tot = res.nFaltam;
+    $('#idxStatus').innerHTML = tot ? '<span class="pill bad">Faltam ' + tot + ' valores de índice (campos em vermelho)</span>' : (res.minMes == null ? '' : '<span class="pill ok">Todos os índices necessários estão preenchidos</span>');
+  }
+
+  /* ---------- resultado ---------- */
+  function groupName(k) { return E.GRUPOS.filter(function (g) { return g[0] === k; })[0][1]; }
+  function renderResult(res) {
+    var t = res.total, h = '';
+    h += '<div class="kpis"><div class="kpi"><small>Principal (histórico)</small><strong>' + brl(t.valor) + '</strong></div><div class="kpi"><small>Correção monetária</small><strong>' + brl(t.correcao) + '</strong></div><div class="kpi"><small>Juros</small><strong>' + brl(t.juros) + '</strong></div><div class="kpi main"><small>Total atualizado até ' + (res.ult != null ? E.ymLabel(res.ult) : '?') + '</small><strong>' + brl(t.total) + '</strong></div></div>';
+    var al = [];
+    if (res.nFaltam) {
+      var parts = Object.keys(res.faltam).filter(function (k) { return res.faltam[k].length; }).map(function (k) { return E.SERIES[k] + ': ' + res.faltam[k].length + ' mês(es)'; });
+      al.push('<b>Índices faltando</b> (tratados como 0%): ' + parts.join('; ') + '. Preencha na etapa 5.');
+    }
+    if (res.semFase.length) al.push('<b>Meses sem fase de correção definida:</b> ' + res.semFase.slice(0, 6).map(function (m) { return E.ymLabel(E.ymParse(m)); }).join(', ') + (res.semFase.length > 6 ? '...' : '') + '. Ajuste as fases na etapa 5.');
+    res.avisos.forEach(function (a) { al.push(esc(a)); });
+    var alertasHtml = res.alertas && res.alertas.length ? '<div class="note warn"><b>Atenção:</b><ul class="clean">' + res.alertas.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div>' : '';
+    if (al.length) h += '<div class="note bad"><b>Resultado provisório.</b><ul class="clean">' + al.map(function (a) { return '<li>' + a + '</li>'; }).join('') + '</ul></div>';
+    else if (res.lines.length) h += '<div class="note"><b>Cálculo completo com os dados informados.</b> Ainda assim, confira as premissas abaixo e as fontes oficiais antes de usar.</div>';
+    h += alertasHtml;
+    if (!res.lines.length) { $('#resBody').innerHTML = h + '<p class="tip">Ainda não há lançamentos. Preencha as etapas 2 a 4.</p>'; return; }
+    h += '<h3>Resumo por grupo</h3><div class="tablewrap"><table><thead><tr><th>Grupo</th><th class="n">Principal</th><th class="n">Correção</th><th class="n">Juros</th><th class="n">Total</th></tr></thead><tbody>';
+    E.GRUPOS.forEach(function (g) { var r = res.resumo[g[0]]; if (!r.n) return; h += '<tr><td>' + esc(g[1]) + ' <span class="fine">(' + r.n + ' lanç.)</span></td><td class="n">' + nb(r.valor) + '</td><td class="n">' + nb(r.correcao) + '</td><td class="n">' + nb(r.juros) + '</td><td class="n">' + nb(r.total) + '</td></tr>'; });
+    h += '<tr class="tot"><td>Total geral</td><td class="n">' + nb(t.valor) + '</td><td class="n">' + nb(t.correcao) + '</td><td class="n">' + nb(t.juros) + '</td><td class="n">' + nb(t.total) + '</td></tr></tbody></table></div>';
+    h += '<p class="fine">Não inclui contribuição previdenciária, imposto de renda, custas, honorários nem abatimentos de valores já pagos.</p>';
+    h += '<h3>Memória de cálculo</h3>';
+    E.GRUPOS.forEach(function (g) {
+      var ls = res.lines.filter(function (l) { return l.grupo === g[0]; }); if (!ls.length) return;
+      h += '<details><summary>' + esc(g[1]) + ' (' + ls.length + ')</summary><div class="tablewrap"><table><thead><tr><th>Descrição</th><th>Início</th><th class="n">Principal</th><th class="n">Fator corr.</th><th class="n">Juros %</th><th class="n">Total</th></tr></thead><tbody>' +
+        ls.map(function (l) { return '<tr><td>' + esc(l.desc) + (l.nota ? '<div class="fine">' + esc(l.nota) + '</div>' : '') + '</td><td>' + E.ymLabel(l.mesIni) + '</td><td class="n">' + nb(l.valor) + '</td><td class="n">' + l.fator.toFixed(6) + '</td><td class="n">' + (l.jurosPct * 100).toFixed(4) + '</td><td class="n">' + nb(l.total) + '</td></tr>'; }).join('') +
+        '</tbody></table></div></details>';
+    });
+    $('#resBody').innerHTML = h;
+  }
+
+  /* ---------- prévia das verbas (etapa 2) ---------- */
+  function renderPrev(res) {
+    var i = res.info, h = '';
+    if (!i.dataProjetada) { $('#prevBox').innerHTML = '<p class="tip">Informe admissão, dispensa e salário para ver as verbas rescisórias.</p>'; return; }
+    h += '<div class="kpis"><div class="kpi"><small>Tempo de serviço</small><strong>' + i.anos + ' ano(s)</strong></div><div class="kpi"><small>Aviso prévio</small><strong>' + i.diasAviso + ' dias</strong></div><div class="kpi"><small>Avos 13º / férias</small><strong>' + (i.avos13 != null ? i.avos13 : '-') + ' / ' + (i.avosFerias != null ? i.avosFerias : '-') + '</strong></div><div class="kpi"><small>Vencimento das verbas</small><strong>' + fmtDate(i.vencimento) + '</strong></div></div>';
+    var ls = res.lines.filter(function (l) { return l.grupo === 'rescisorias' || l.grupo === 'multas' || l.grupo === 'descontos' || /^FGTS 8% sobre verbas|^Multa de/.test(l.desc); });
+    h += '<div class="tablewrap"><table><thead><tr><th>Verba</th><th class="n">Valor histórico</th></tr></thead><tbody>' + ls.map(function (l) { return '<tr><td>' + esc(l.desc) + '</td><td class="n">' + nb(l.valor) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    h += '<p class="tip">Aviso prévio proporcional: 30 dias + 3 por ano completo, até 90 (Lei 12.506/2011), com projeção no 13º e nas férias. O vencimento considera 10 dias após o término do contrato (art. 477, §6º, CLT).</p>';
+    $('#prevBox').innerHTML = h;
+  }
+
+  /* ---------- ciclo de atualização ---------- */
+  function schedule() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; recalc(); }); }
+  function recalc() {
+    var res = LAST = E.compute(S);
+    $('#barTotal').textContent = brl(res.total.total);
+    $('#barPill').className = 'pill ' + (res.provisorio ? 'warn' : 'ok');
+    $('#barPill').textContent = res.provisorio ? 'provisório' : 'completo';
+    if (step === 2) renderPrev(res);
+    if (step === 5) { markIdx(res); }
+    if (step === 6) renderResult(res);
+  }
+  function go(n) {
+    step = Math.max(1, Math.min(6, n));
+    $$('section.panel').forEach(function (p) { p.classList.toggle('on', p.id === 's' + step); });
+    $$('nav.steps button').forEach(function (b) { if (+b.dataset.s === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    var res = LAST = E.compute(S);
+    if (step === 2) renderPrev(res);
+    if (step === 5) { renderFases(); renderIdx(res); }
+    if (step === 6) renderResult(res);
+    $('#modoNote').style.display = (S.caso.modo === 'execucao' && (step === 2 || step === 3)) ? 'block' : 'none';
+    window.scrollTo(0, 0);
+    recalc();
+  }
+
+  /* ---------- eventos ---------- */
+  function defaultAdic(tipo) {
+    var T = E.TIPOS[tipo], a = E.pd(S.contrato.admissao), d = E.pd(S.contrato.dispensa);
+    var o = { tipo: tipo, desc: '', inicio: a ? E.ymStr(E.ymOf(a)) : '', fim: d ? E.ymStr(E.ymOf(d)) : '', horas: '', ad: tipo === 'noturno' ? '20' : '50', apenasAd: false, pct: tipo === 'insal' ? '20' : tipo === 'peric' ? '30' : tipo === 'fgtsnd' ? '8' : '', base: '', minutos: '', dias: '22', valor: '', r_dsr: T.dsr, dsrFator: '16,67', r_13: T.r13, r_fer: T.fer, r_aviso: T.aviso, r_fgts: T.fgts };
+    return o;
+  }
+  document.addEventListener('input', onIn); document.addEventListener('change', onIn);
+  function onIn(e) {
+    var t = e.target; if (!t || !t.dataset) return;
+    var v = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.dataset.k) {
+      if (t.type === 'radio') { if (!t.checked) return; v = t.value; }
+      setPath(S, t.dataset.k, v);
+      if (t.dataset.k === 'caso.ajuizamento' || t.dataset.k === 'caso.ultimoMes') { if (step === 5) { renderFases(); } }
+      if (t.dataset.k === 'caso.modo') $('#modoNote').style.display = (S.caso.modo === 'execucao' && (step === 2 || step === 3)) ? 'block' : 'none';
+      schedule(); return;
+    }
+    if (t.dataset.list) {
+      var arr = S[t.dataset.list], i = +t.dataset.i, fld = t.dataset.f;
+      if (!arr[i]) return;
+      arr[i][fld] = v;
+      if (fld === 'tipo' && t.dataset.list === 'adicionais' && e.type === 'change') { var nw = defaultAdic(v); nw.desc = arr[i].desc; nw.inicio = arr[i].inicio; nw.fim = arr[i].fim; arr[i] = nw; }
+      if (t.dataset.rerender && e.type === 'change') renderLists();
+      schedule(); return;
+    }
+    if (t.dataset.fase != null) { S.fases[+t.dataset.fase][t.dataset.f] = v; schedule(); return; }
+    if (t.dataset.idx) { S.idx[t.dataset.idx][t.dataset.m] = v; schedule(); return; }
+    if (t.dataset.opt) { S.opcoes[t.dataset.opt] = v; schedule(); return; }
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act],[data-s]'); if (!b) return;
+    if (b.dataset.s && !b.dataset.act) { go(+b.dataset.s); return; }
+    var a = b.dataset.act;
+    if (a === 'next') go(step + 1);
+    else if (a === 'prev') go(step - 1);
+    else if (a === 'nivel') { S.caso.nivel = b.dataset.v; fillForm(); }
+    else if (a === 'add-adic') { S.adicionais.push(defaultAdic(b.dataset.tipo)); renderLists(); schedule(); }
+    else if (a === 'add-dano') { S.danos.push({ tipo: 'moral', desc: '', valor: '', marco: 'ajuizamento', data: '' }); renderLists(); schedule(); }
+    else if (a === 'add-desc') { S.descontos.push({ tipo: 'adiantamento', desc: '', valor: '', mes: '' }); renderLists(); schedule(); }
+    else if (a === 'add-man') { S.manuais.push({ desc: '', valor: '', mes: '' }); renderLists(); schedule(); }
+    else if (a === 'del') { S[b.dataset.list].splice(+b.dataset.i, 1); renderLists(); schedule(); }
+    else if (a === 'fases-custom') { S.fases = E.fasesAuto(S); S.fasesAuto = false; renderFases(); schedule(); }
+    else if (a === 'fases-auto') { S.fasesAuto = true; renderFases(); schedule(); }
+    else if (a === 'add-fase') { S.fases.push({ nome: 'Nova fase', de: '', ate: '', corr: 'IPCA', juros: 'NENHUM', fixo: '' }); renderFases(); schedule(); }
+    else if (a === 'del-fase') { S.fases.splice(+b.dataset.i, 1); renderFases(); schedule(); }
+    else if (a === 'idx-refresh') { renderIdx(E.compute(S)); }
+    else if (a === 'idx-import') importIdx();
+    else if (a === 'exemplo') confirmar(b, 'Clique de novo para trocar os dados pelo caso fictício', function () { S = E.exemplo(); S.caso.nivel = document.body.dataset.nivel || 'iniciante'; afterLoad(); toast('Caso fictício carregado. Os índices são inventados: não use em caso real.'); });
+    else if (a === 'novo') confirmar(b, 'Clique de novo para apagar tudo e começar um cálculo novo', function () { var n = S.caso.nivel; S = E.defaults(); S.caso.nivel = n; afterLoad(); toast('Cálculo novo iniciado.'); });
+    else if (a === 'salvar') salvarJSON();
+    else if (a === 'abrir') $('#fileOpen').click();
+    else if (a === 'pdf') exportPDF();
+    else if (a === 'csv') exportCSV();
+  });
+  function confirmar(btn, msg, fn) {
+    if (armed && armed.btn === btn) { clearTimeout(armed.h); btn.textContent = armed.txt; armed = null; fn(); return; }
+    if (armed) { clearTimeout(armed.h); armed.btn.textContent = armed.txt; }
+    armed = { btn: btn, txt: btn.textContent, h: setTimeout(function () { btn.textContent = armed.txt; armed = null; }, 5000) };
+    btn.textContent = msg;
+  }
+  function afterLoad() { fillForm(); renderLists(); go(1); }
+  function importIdx() {
+    var s = $('#idxSerie').value, r = E.parseSerie($('#idxPaste').value), n = Object.keys(r.map).length;
+    if (!n) { toast('Nada reconhecido. Use uma linha por mês: AAAA-MM;valor (ex.: 2024-09;0,44).'); return; }
+    Object.keys(r.map).forEach(function (k) { S.idx[s][k] = r.map[k]; });
+    $('#idxPaste').value = '';
+    toast(n + ' valor(es) importado(s) em ' + E.SERIES[s] + (r.bad ? '; ' + r.bad + ' linha(s) ignorada(s)' : '') + '.');
+    renderIdx(E.compute(S)); schedule();
+  }
+
+  /* ---------- salvar, abrir, exportar ---------- */
+  function saveFile(name, data, mime) {
+    var tryAnchor = function () {
+      try { var blob = data instanceof Blob ? data : new Blob([data], { type: mime }); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast('Arquivo gerado: ' + name); }
+      catch (err) { toast('Não foi possível baixar neste ambiente.'); }
+    };
+    if (window.claude && window.claude.use) {
+      return window.claude.use('downloads').then(function (dl) {
+        if (!dl) { tryAnchor(); return; }
+        return dl.save({ filename: name, data: data }).then(function () { toast('Arquivo salvo: ' + name); }, function (er) { if (er && er.code === 'declined') return; toast('Não foi possível salvar (' + ((er && er.code) || 'erro') + ').'); });
+      }, function () { tryAnchor(); });
+    }
+    tryAnchor();
+  }
+  function stamp() { return new Date().toISOString().slice(0, 10); }
+  function salvarJSON() { saveFile('calculo-trabalhista-' + stamp() + '.json', JSON.stringify(S, null, 1), 'application/json'); }
+  $('#fileOpen').addEventListener('change', function (e) {
+    var fl = e.target.files && e.target.files[0]; if (!fl) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var o = JSON.parse(rd.result); if (!o || o.v !== 1 || !o.caso || !o.contrato) throw new Error('formato');
+        var d = E.defaults();
+        S = { v: 1, caso: Object.assign(d.caso, o.caso), contrato: Object.assign(d.contrato, o.contrato), verbas: Object.assign(d.verbas, o.verbas || {}), adicionais: o.adicionais || [], danos: o.danos || [], manuais: o.manuais || [], descontos: o.descontos || [], fasesAuto: o.fasesAuto !== false, fases: o.fases || [], opcoes: Object.assign(d.opcoes, o.opcoes || {}), idx: Object.assign(d.idx, o.idx || {}) };
+        afterLoad(); toast('Cálculo aberto. Atualize a data-base e os índices novos para recalcular.');
+      } catch (err) { toast('Arquivo não reconhecido. Abra um arquivo salvo por este aplicativo (.json).'); }
+      e.target.value = '';
+    };
+    rd.readAsText(fl);
+  });
+  function csvCell(v) { v = String(v == null ? '' : v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function exportCSV() {
+    var res = E.compute(S), rows = [['Grupo', 'Descricao', 'Mes inicial', 'Principal', 'Correcao', 'Juros', 'Total']];
+    var gn = {}; E.GRUPOS.forEach(function (g) { gn[g[0]] = g[1]; });
+    res.lines.forEach(function (l) { rows.push([gn[l.grupo], l.desc, E.ymLabel(l.mesIni), nb(l.valor), nb(l.correcao), nb(l.juros), nb(l.total)]); });
+    rows.push(['TOTAL', '', '', nb(res.total.valor), nb(res.total.correcao), nb(res.total.juros), nb(res.total.total)]);
+    if (res.provisorio) rows.push(['ATENCAO: resultado provisorio (dados ou indices faltando)', '', '', '', '', '', '']);
+    saveFile('calculo-trabalhista-' + stamp() + '.csv', '﻿' + rows.map(function (r) { return r.map(csvCell).join(';'); }).join('\r\n'), 'text/csv');
+  }
+  function exportPDF() {
+    if (!window.jspdf || !window.jspdf.jsPDF) { toast('A biblioteca de PDF não carregou (sem internet?). Use o CSV.'); return; }
+    var res = E.compute(S), doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), M = 14, W = 210, y = M;
+    function ensure(h) { if (y + h > 284) { doc.addPage(); y = M; } }
+    function line(t, size, bold, x, color) {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(color || 20);
+      doc.splitTextToSize(String(t), W - 2 * M - (x || 0)).forEach(function (l) { ensure(size * 0.45); doc.text(l, M + (x || 0), y); y += size * 0.42 + 0.9; });
+    }
+    line('Memória de cálculo trabalhista', 16, true);
+    line('Caso: ' + (S.caso.ref || '-') + '  |  Modo: ' + (S.caso.modo === 'execucao' ? 'execução / atualização' : 'petição inicial') + '  |  Data-base: ' + fmtDate(S.caso.dataBase) + '  |  Atualizado até ' + (res.ult != null ? E.ymLabel(res.ult) : '-'), 9, false, 0, 80);
+    line('Ajuizamento: ' + (fmtDate(S.caso.ajuizamento) || 'não informado'), 9, false, 0, 80);
+    if (res.provisorio) { y += 1; line('RESULTADO PROVISÓRIO: há dados, índices ou fases faltando. Não use sem completar.', 10, true, 0, [168, 35, 27]); }
+    y += 2; line('Regime de correção e juros adotado', 11, true);
+    res.fases.forEach(function (fs) { line('- ' + fs.nome + ': ' + (fs.de ? 'de ' + E.ymLabel(E.ymParse(fs.de)) : 'desde o início') + (fs.ate ? ' até ' + E.ymLabel(E.ymParse(fs.ate)) : ' em diante') + ' | correção: ' + label(CORR, fs.corr) + ' | juros: ' + label(JUROS, fs.juros), 8.5, false, 2); });
+    line('Acúmulo: correção ' + (S.opcoes.corrAcum === 'simples' ? 'simples' : 'composta') + '; juros ' + (S.opcoes.jurosAcum === 'composto' ? 'compostos' : 'simples') + '. Índices informados pelo usuário (fontes: Justiça do Trabalho/CSJT, IBGE, Banco Central).', 8.5, false, 2, 80);
+    y += 2; line('Resumo', 11, true);
+    var X = { d: M, p: 118, c: 143, j: 166, t: 196 };
+    function head() { ensure(8); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(20); doc.text('Descrição', X.d, y); doc.text('Principal', X.p, y, { align: 'right' }); doc.text('Correção', X.c, y, { align: 'right' }); doc.text('Juros', X.j, y, { align: 'right' }); doc.text('Total', X.t, y, { align: 'right' }); y += 1.5; doc.setDrawColor(150); doc.line(M, y, W - M, y); y += 4; }
+    function row(d, v, c, j, t, bold) {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(8.5); doc.setTextColor(20);
+      var ls = doc.splitTextToSize(d, 98); ensure(ls.length * 3.8 + 1);
+      ls.forEach(function (l, k) { doc.text(l, X.d, y + k * 3.8); });
+      doc.text(nb(v), X.p, y, { align: 'right' }); doc.text(nb(c), X.c, y, { align: 'right' }); doc.text(nb(j), X.j, y, { align: 'right' }); doc.text(nb(t), X.t, y, { align: 'right' });
+      y += ls.length * 3.8 + 0.6;
+    }
+    head();
+    E.GRUPOS.forEach(function (g) { var r = res.resumo[g[0]]; if (r.n) row(g[1], r.valor, r.correcao, r.juros, r.total); });
+    doc.line(M, y - 2, W - M, y - 2); y += 1; row('TOTAL GERAL', res.total.valor, res.total.correcao, res.total.juros, res.total.total, true);
+    line('Não inclui INSS, imposto de renda, custas, honorários nem abatimentos.', 8, false, 0, 90);
+    E.GRUPOS.forEach(function (g) {
+      var ls = res.lines.filter(function (l) { return l.grupo === g[0]; }); if (!ls.length) return;
+      y += 3; line('Detalhamento: ' + g[1], 10.5, true); head();
+      ls.forEach(function (l) { row(l.desc + ' (início ' + E.ymLabel(l.mesIni) + ')', l.valor, l.correcao, l.juros, l.total); });
+    });
+    y += 4; line('Premissas e avisos', 10.5, true);
+    ['Estimativa de apoio. A decisão, a revisão e a assinatura são do advogado.',
+      'Confirmar na sentença/decisão os critérios de correção, juros e marcos (ADC 58/STF; Lei 14.905/2024; Súmula 381 do TST).',
+      'Não confiar em jurisprudência, súmula ou artigo sem conferência na fonte oficial.',
+      'Na liquidação oficial, usar o PJe-Calc quando exigido pelo juízo.',
+      'Anonimizar dados de clientes (sigilo profissional e LGPD).'].forEach(function (t) { line('- ' + t, 8.5, false, 2); });
+    var n = doc.getNumberOfPages();
+    for (var p = 1; p <= n; p++) { doc.setPage(p); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(120); doc.text('Página ' + p + '/' + n + (res.provisorio ? '  |  PROVISÓRIO' : ''), W - M, 291, { align: 'right' }); }
+    saveFile('memoria-de-calculo-' + stamp() + '.pdf', doc.output('blob'), 'application/pdf');
+  }
+
+  /* ---------- início ---------- */
+  fillForm(); renderLists(); go(1);
+  window.__app = { E: E, get S() { return S; }, set S(v) { S = v; }, go: go, recalc: recalc, afterLoad: afterLoad };
+})();
+
+</script>
+</body>
+</html>
