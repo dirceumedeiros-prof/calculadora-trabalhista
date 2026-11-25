@@ -176,6 +176,7 @@ label.chk input{margin-top:3px}
 <nav class="steps" aria-label="Etapas">
   <div class="wrap">
     <button data-s="1"><b>1</b>Caso</button>
+    <button data-s="7"><b>2</b>Atualização</button>
     <button data-s="2"><b>2</b>Contrato e rescisão</button>
     <button data-s="3"><b>3</b>Adicionais e reflexos</button>
     <button data-s="4"><b>4</b>Danos e lançamentos</button>
@@ -198,7 +199,7 @@ label.chk input{margin-top:3px}
         <label class="f"><span>Número do processo (opcional)</span><input type="text" data-k="caso.processo"><small class="tip ini">Só aparece no relatório. Deixe em branco em material de treino.</small></label>
         <div class="f"><span>Finalidade do cálculo</span>
           <label class="chk"><input type="radio" name="modo" value="inicial" data-k="caso.modo"> Petição inicial (estimativa dos pedidos)</label>
-          <label class="chk"><input type="radio" name="modo" value="execucao" data-k="caso.modo"> Execução / atualização de cálculo</label>
+          <label class="chk"><input type="radio" name="modo" value="execucao" data-k="caso.modo"> Atualizar sentença ou cálculo já feito (cumprimento de sentença)</label>
         </div>
         <label class="f"><span>Data do ajuizamento</span><input type="date" data-k="caso.ajuizamento"><small class="tip ini">Na inicial, use a data prevista de protocolo. Ela separa a fase pré-judicial da judicial.</small></label>
         <label class="f"><span>Salário mínimo na data do ajuizamento (R$)</span><input type="text" inputmode="decimal" data-k="caso.salMin" placeholder="0,00"><small class="tip ini">Opcional. Serve para comparar o valor da causa com o limite de 40 salários mínimos do rito sumaríssimo. Confira o valor na norma oficial.</small></label>
@@ -215,6 +216,20 @@ label.chk input{margin-top:3px}
   </section>
 
   <!-- 2 CONTRATO -->
+  <!-- 7 ATUALIZACAO (modo cumprimento de sentença) -->
+  <section class="panel" id="s7">
+    <h2>Atualização de sentença ou de cálculo anterior</h2>
+    <div class="note">Use esta aba quando a conta <b>já existe</b>. Informe cada verba da condenação ou do último cálculo e a data-base. O aplicativo corrige e aplica os juros até o último mês com índice (etapa de índices) e monta o Relatório com INSS, IR, honorários e custas.</div>
+    <div class="card"><div class="grid">
+      <label class="f"><span>Data-base da sentença ou do último cálculo</span><input type="date" data-k="atual.dataBase"><small class="tip ini">Valores &quot;já atualizados&quot; estão corrigidos até esta data. Valores históricos sem mês de origem partem dela.</small></label>
+    </div></div>
+    <p class="tip ini"><b>Tipo do valor.</b> <i>Já atualizado</i>: o valor do cálculo homologado ou da liquidação, com correção e juros até a data-base; o novo índice começa no mês seguinte. <i>Histórico</i>: valor da época, sem correção; a correção parte do mês de origem informado ou, em branco, da data-base.</p>
+    <div class="btnbar"><button class="btn" data-act="add-atual">+ Verba</button> <button class="btn" data-act="exemplo-atual">Carregar exemplo de atualização (fictício)</button></div>
+    <div id="atualList"></div>
+    <div class="note warn"><b>Confira antes de usar.</b> A correção e os juros seguem as fases da etapa de índices (ajuizamento na etapa 1). A atualização é mensal, sem proporção de dias do mês corrente. Se o valor já atualizado incluir juros, informe-os no campo próprio para que não gerem juros sobre juros. O critério vale o que a sentença ou a decisão de liquidação fixou.</div>
+    <div class="nextprev"><button class="btn" data-act="prev">Voltar</button><button class="btn primary" data-act="next">Próxima: índices e regime</button></div>
+  </section>
+
   <section class="panel" id="s2">
     <h2>Contrato e verbas rescisórias</h2>
     <div class="card">
@@ -352,12 +367,16 @@ label.chk input{margin-top:3px}
   <section class="panel" id="s6">
     <h2>Resultado</h2>
     <div id="resBody"></div>
-    <h3>Encargos para o relatório (opcional)</h3>
-    <p class="tip ini">Esta ferramenta não calcula INSS, imposto de renda nem custas. Se quiser que o &quot;Relatório de Cálculo&quot; monte o líquido e o total devido, digite aqui os valores que você apurou (R$). Em branco, valem zero.</p>
+    <h3>INSS, imposto de renda, honorários e custas (opcional)</h3>
+    <p class="tip ini">O aplicativo não aplica as tabelas oficiais de INSS e de IR: digite o <b>percentual efetivo</b> ou o <b>valor</b> que você apurou. Em branco, valem zero. Para o INSS em percentual, a base é a soma das verbas de natureza salarial, com correção e sem juros. <span id="baseCs"></span></p>
     <div class="card"><div class="grid">
-      <label class="f"><span>Contribuição social - parte do reclamante (dedução)</span><input type="text" inputmode="decimal" data-k="encargos.csReclamante" placeholder="0,00"></label>
-      <label class="f"><span>Contribuição social - parte do reclamado</span><input type="text" inputmode="decimal" data-k="encargos.csReclamado" placeholder="0,00"><small class="tip ini">Cota patronal, RAT e terceiros, se houver.</small></label>
-      <label class="f"><span>Imposto de renda do reclamante</span><input type="text" inputmode="decimal" data-k="encargos.irpf" placeholder="0,00"></label>
+      <label class="f"><span>INSS do reclamante, dedução (%)</span><input type="text" inputmode="decimal" data-k="encargos.csRecPct" placeholder="ex.: 8"><small class="tip ini">Percentual efetivo sobre a base salarial. O INSS real é progressivo e tem teto: confira.</small></label>
+      <label class="f"><span>ou INSS do reclamante (R$)</span><input type="text" inputmode="decimal" data-k="encargos.csReclamante" placeholder="0,00"><small class="tip ini">Se preencher o valor, ele vale no lugar do percentual.</small></label>
+      <label class="f"><span>INSS do reclamado: cota patronal, RAT e terceiros (%)</span><input type="text" inputmode="decimal" data-k="encargos.csRdoPct" placeholder="ex.: 20"></label>
+      <label class="f"><span>ou INSS do reclamado (R$)</span><input type="text" inputmode="decimal" data-k="encargos.csReclamado" placeholder="0,00"></label>
+      <label class="f"><span>Imposto de renda do reclamante (R$)</span><input type="text" inputmode="decimal" data-k="encargos.irpf" placeholder="0,00"><small class="tip ini">O cálculo do IR sobre rendimentos acumulados varia por caso: digite o valor apurado.</small></label>
+      <label class="f"><span>Honorários advocatícios (%)</span><input type="text" inputmode="decimal" data-k="encargos.honPct" placeholder="ex.: 10"><small class="tip ini">Incidem sobre o total atualizado. Confira o percentual e a base na decisão (art. 791-A da CLT).</small></label>
+      <label class="f"><span>Honorários periciais (R$)</span><input type="text" inputmode="decimal" data-k="encargos.honPericial" placeholder="0,00"></label>
       <label class="f"><span>Custas (%)</span><input type="text" inputmode="decimal" data-k="encargos.custasPct" placeholder="ex.: 2"><small class="tip ini">Incide sobre o valor bruto. Confira o percentual e os limites no art. 789 da CLT e na decisão.</small></label>
       <label class="f"><span>ou custas (R$)</span><input type="text" inputmode="decimal" data-k="encargos.custasValor" placeholder="0,00"><small class="tip ini">Se preencher o valor, ele vale no lugar do percentual.</small></label>
     </div></div>
@@ -524,7 +543,8 @@ var ENGINE = (function () {
     return {
       v: 1,
       caso: { ref: 'Reclamante A', reclamado: '', processo: '', salMin: '', modo: 'inicial', nivel: 'iniciante', ajuizamento: '', dataBase: t, ultimoMes: ymStr(tm - 1) },
-      encargos: { csReclamante: '', csReclamado: '', irpf: '', custasPct: '', custasValor: '' },
+      encargos: { csReclamante: '', csReclamado: '', irpf: '', custasPct: '', custasValor: '', csRecPct: '', csRdoPct: '', honPct: '', honPericial: '' },
+      atual: { dataBase: '', linhas: [] },
       contrato: {
         admissao: '', dispensa: '', tipo: 'sem_justa_causa', salario: '', variaveis: '', divisor: '220',
         diasSaldo: '', avisoTrabalhado: false, feriasVencSimples: '0', feriasVencDobro: '0', saldoFgts: '',
@@ -578,7 +598,34 @@ var ENGINE = (function () {
   }
 
   /* ---------- lançamentos (antes da atualização) ---------- */
+  /* ---------- modo atualização: linhas de uma sentença ou de cálculo anterior ---------- */
+  function buildAtual(S, avisos) {
+    var A = S.atual || { dataBase: '', linhas: [] }, L = [], info = { atualizacao: true };
+    var db = pd(A.dataBase), dbm = db ? ymOf(db) : null;
+    var avisoDb = false;
+    function precisaDb() { if (!avisoDb) { avisoDb = true; avisos.push('Informe a data-base da sentença ou do último cálculo (aba Atualização).'); } }
+    (A.linhas || []).forEach(function (ln, k) {
+      var v = num(ln.valor); if (!v) return;
+      var nome = (ln.desc && ln.desc.trim()) || ('Verba ' + (k + 1));
+      var atualizado = ln.tipo !== 'historico', mi = null, nota = '', jInc = 0;
+      if (atualizado) {
+        if (dbm == null) { precisaDb(); return; }
+        mi = dbm + 1; nota = 'valor já atualizado até ' + ymLabel(dbm) + '; novo índice a partir do mês seguinte';
+        jInc = r2(num(ln.jInc));
+        if (jInc && Math.abs(jInc) > Math.abs(v)) avisos.push('Verba "' + nome + '": os juros já incluídos são maiores que o valor informado.');
+      } else {
+        var own = has(ln.mes) ? ymParse(ln.mes) : null;
+        if (has(ln.mes) && own == null) { avisos.push('Verba "' + nome + '": mês de origem inválido (use AAAA-MM).'); return; }
+        mi = own != null ? own : dbm; if (mi == null) { precisaDb(); return; }
+        nota = own != null ? 'valor histórico; correção desde ' + ymLabel(own) : 'valor histórico; correção desde a data-base';
+      }
+      L.push({ grupo: 'manuais', desc: nome, valor: r2(v), mesIni: mi, tag: '', nota: nota, nat: NAT_OPCOES.some(function (o) { return o[0] === ln.nat; }) ? ln.nat : 'classificar', ref: nome, jInc: jInc });
+    });
+    return { lines: L, info: info };
+  }
+
   function buildLedger(S, avisos, alertas) {
+    if (S.caso.modo === 'execucao') return buildAtual(S, avisos);
     var L = [], info = {};
     var c = S.contrato, regra = REGRAS[c.tipo] || REGRAS.sem_justa_causa;
     var sal = num(c.salario), vari = num(c.variaveis), rem = sal + vari;
@@ -765,7 +812,7 @@ var ENGINE = (function () {
         }
       }
       var F = corrSimples ? 1 + sum : prod, J = jurosComposto ? jprod - 1 : jsum;
-      var corrigido = r2(l.valor * F), juros = r2(corrigido * J);
+      var corrigido = r2(l.valor * F), juros = r2(r2((l.valor - (l.jInc || 0)) * F) * J);
       return {
         grupo: l.grupo, nat: l.nat, ref: l.ref, desc: l.desc, nota: l.nota, mesIni: l.mesIni, valor: l.valor,
         correcao: r2(corrigido - l.valor), juros: juros, total: r2(corrigido + juros), fator: F, jurosPct: J
@@ -843,11 +890,15 @@ var ENGINE = (function () {
   /* ---------- quadros do relatório (créditos, descontos informados, custas) ---------- */
   function relatorio(S, res) {
     var e = S.encargos || {}, bruto = res.total.total, fgts = res.resumoNat.fgts ? res.resumoNat.fgts.total : 0;
-    var csRec = r2(num(e.csReclamante)), csRdo = r2(num(e.csReclamado)), irpf = r2(num(e.irpf));
+    var salN = res.resumoNat.salarial, baseCs = salN ? r2(salN.valor + salN.correcao) : 0;
+    var csRec = has(e.csReclamante) ? r2(num(e.csReclamante)) : (has(e.csRecPct) ? r2(baseCs * num(e.csRecPct) / 100) : 0);
+    var csRdo = has(e.csReclamado) ? r2(num(e.csReclamado)) : (has(e.csRdoPct) ? r2(baseCs * num(e.csRdoPct) / 100) : 0);
+    var irpf = r2(num(e.irpf));
+    var hon = has(e.honPct) ? r2(bruto * num(e.honPct) / 100) : 0, honPer = r2(num(e.honPericial));
     var desc = r2(csRec + irpf), liquido = r2(bruto - desc), csTot = r2(csRec + csRdo), sub = r2(liquido + csTot + irpf);
     var custas = has(e.custasValor) ? r2(num(e.custasValor)) : (has(e.custasPct) ? r2(bruto * num(e.custasPct) / 100) : 0);
-    var sal = res.resumoNat.salarial ? res.resumoNat.salarial.total : 0;
-    return { verbas: r2(bruto - fgts), fgts: fgts, bruto: bruto, csRec: csRec, csRdo: csRdo, csTot: csTot, irpf: irpf, descontos: desc, liquido: liquido, subtotal: sub, custas: custas, totalReclamado: r2(sub + custas), pctSalarial: bruto > 0 ? sal / bruto * 100 : 0 };
+    var sal = salN ? salN.total : 0;
+    return { verbas: r2(bruto - fgts), fgts: fgts, bruto: bruto, baseCs: baseCs, csRec: csRec, csRdo: csRdo, csTot: csTot, irpf: irpf, descontos: desc, liquido: liquido, subtotal: sub, custas: custas, hon: hon, honPer: honPer, totalReclamado: r2(sub + custas + hon + honPer), pctSalarial: bruto > 0 ? sal / bruto * 100 : 0 };
   }
 
   /* ---------- importação de séries (colar texto) ---------- */
@@ -892,8 +943,21 @@ var ENGINE = (function () {
     return S;
   }
 
+  function exemploAtual() {
+    var S = exemplo();
+    S.caso.ref = 'Reclamante A (caso fictício de atualização)'; S.caso.modo = 'execucao';
+    S.contrato = defaults().contrato; S.adicionais = []; S.danos = [];
+    S.atual = { dataBase: '2025-06-30', linhas: [
+      { desc: 'Horas extras e reflexos (cálculo homologado)', valor: '10000,00', tipo: 'atualizado', jInc: '1000,00', mes: '', nat: 'salarial' },
+      { desc: 'Multa do art. 477 da CLT', valor: '5000,00', tipo: 'historico', jInc: '', mes: '', nat: 'indenizatoria' },
+      { desc: 'Diferenças salariais', valor: '2000,00', tipo: 'historico', jInc: '', mes: '2024-05', nat: 'salarial' }
+    ] };
+    S.encargos.csRecPct = '8'; S.encargos.csRdoPct = '20'; S.encargos.honPct = '10'; S.encargos.custasPct = '2';
+    return S;
+  }
+
   return {
-    defaults: defaults, compute: compute, naPropositura: naPropositura, rito: rito, relatorio: relatorio, fasesAuto: fasesAuto, parseSerie: parseSerie, exemplo: exemplo,
+    defaults: defaults, exemploAtual: exemploAtual, compute: compute, naPropositura: naPropositura, rito: rito, relatorio: relatorio, fasesAuto: fasesAuto, parseSerie: parseSerie, exemplo: exemplo,
     num: num, r2: r2, pd: pd, iso: iso, ymParse: ymParse, ymStr: ymStr, ymLabel: ymLabel, ymOf: ymOf, has: has,
     REGRAS: REGRAS, TIPOS: TIPOS, GRUPOS: GRUPOS, NATUREZAS: NATUREZAS, NAT_OPCOES: NAT_OPCOES, SERIES: SERIES, valorMensal: valorMensal
   };
@@ -1033,7 +1097,29 @@ var ENGINE = (function () {
       f('Mês do desconto (AAAA-MM, opcional)', txt('descontos', i, 'mes', d.mes, 'vazio = vencimento da rescisão'), 'Em branco, o desconto entra no vencimento da rescisão e recebe a mesma correção das verbas.') +
       '</div></div>';
   }
+  function atualRow(a, i) {
+    var hist = a.tipo === 'historico';
+    return '<div class="item"><div class="head"><span>Verba ' + (i + 1) + '</span><button class="btn small danger" data-act="del" data-list="linhas" data-i="' + i + '">Remover</button></div><div class="grid">' +
+      f('Descrição', txt('linhas', i, 'desc', a.desc, 'Ex.: Horas extras e reflexos')) +
+      f('Tipo do valor', sel('linhas', i, 'tipo', a.tipo || 'atualizado', [['atualizado', 'Já atualizado até a data-base'], ['historico', 'Valor histórico (da época)']], true), 'Atualizado: novo índice só a partir do mês seguinte à data-base.') +
+      f('Valor (R$)', inp('linhas', i, 'valor', a.valor, '0,00'), 'Valores negativos servem para abatimentos.') +
+      (hist ? f('Mês de origem da correção (AAAA-MM, opcional)', txt('linhas', i, 'mes', a.mes, 'vazio = data-base'), 'Em branco, a correção parte do mês da data-base.')
+            : f('Juros já incluídos no valor (R$, opcional)', inp('linhas', i, 'jInc', a.jInc, '0,00'), 'Se o valor já contém juros, informe-os aqui: os novos juros não incidem sobre eles.')) +
+      f('Natureza jurídica', sel('linhas', i, 'nat', a.nat || 'classificar', E.NAT_OPCOES), 'Use a natureza fixada na decisão. Define a base do INSS e o bloco do extrato.') +
+      '</div></div>';
+  }
+  function LIST(n) { return n === 'linhas' ? S.atual.linhas : S[n]; }
+  var ORD = { inicial: [1, 2, 3, 4, 5, 6], execucao: [1, 7, 5, 6] };
+  function ordem() { return ORD[S.caso.modo === 'execucao' ? 'execucao' : 'inicial']; }
+  function neigh(d) { var o = ordem(), k = o.indexOf(step); if (k < 0) return o[0]; return o[Math.max(0, Math.min(o.length - 1, k + d))]; }
+  function applyMode() {
+    var o = ordem(), ex = S.caso.modo === 'execucao';
+    $$('nav.steps button').forEach(function (b) { var k = o.indexOf(+b.dataset.s); b.style.display = k < 0 ? 'none' : ''; if (k >= 0) b.querySelector('b').textContent = k + 1; });
+    var nx = $('#s1 [data-act="next"]'); if (nx) nx.textContent = 'Próxima: ' + (ex ? 'atualização' : 'contrato e rescisão');
+    document.body.dataset.modo = ex ? 'execucao' : 'inicial';
+  }
   function renderLists() {
+    $('#atualList').innerHTML = S.atual.linhas.length ? S.atual.linhas.map(atualRow).join('') : '<p class="tip">Nenhuma verba lançada. Use &quot;+ Verba&quot; para cada parcela da condenação ou do último cálculo.</p>';
     $('#descList').innerHTML = S.descontos.length ? S.descontos.map(descRow).join('') : '<p class="tip">Nenhum desconto lançado.</p>';
     $('#adicList').innerHTML = S.adicionais.length ? S.adicionais.map(adicRow).join('') : '<p class="tip">Nenhum item. Use os botões acima para incluir horas extras, adicionais ou FGTS não depositado.</p>';
     $('#danosList').innerHTML = S.danos.length ? S.danos.map(danoRow).join('') : '<p class="tip">Nenhum dano lançado.</p>';
@@ -1092,7 +1178,7 @@ var ENGINE = (function () {
   function groupName(k) { return E.GRUPOS.filter(function (g) { return g[0] === k; })[0][1]; }
   function renderResult(res) {
     var t = res.total, h = '';
-    h += '<div class="kpis"><div class="kpi"><small>Principal (histórico)</small><strong>' + brl(t.valor) + '</strong></div><div class="kpi"><small>Correção monetária</small><strong>' + brl(t.correcao) + '</strong></div><div class="kpi"><small>Juros</small><strong>' + brl(t.juros) + '</strong></div><div class="kpi main"><small>Total atualizado até ' + (res.ult != null ? E.ymLabel(res.ult) : '?') + '</small><strong>' + brl(t.total) + '</strong></div></div>';
+    h += '<div class="kpis"><div class="kpi"><small>' + (S.caso.modo === 'execucao' ? 'Valor informado' : 'Principal (histórico)') + '</small><strong>' + brl(t.valor) + '</strong></div><div class="kpi"><small>Correção monetária</small><strong>' + brl(t.correcao) + '</strong></div><div class="kpi"><small>Juros</small><strong>' + brl(t.juros) + '</strong></div><div class="kpi main"><small>Total atualizado até ' + (res.ult != null ? E.ymLabel(res.ult) : '?') + '</small><strong>' + brl(t.total) + '</strong></div></div>';
     var al = [];
     if (res.nFaltam) {
       var parts = Object.keys(res.faltam).filter(function (k) { return res.faltam[k].length; }).map(function (k) { return E.SERIES[k] + ': ' + res.faltam[k].length + ' mês(es)'; });
@@ -1104,7 +1190,7 @@ var ENGINE = (function () {
     if (al.length) h += '<div class="note bad"><b>Resultado provisório.</b><ul class="clean">' + al.map(function (a) { return '<li>' + a + '</li>'; }).join('') + '</ul></div>';
     else if (res.lines.length) h += '<div class="note"><b>Cálculo completo com os dados informados.</b> Ainda assim, confira as premissas abaixo e as fontes oficiais antes de usar.</div>';
     h += alertasHtml;
-    if (!res.lines.length) { $('#resBody').innerHTML = h + '<p class="tip">Ainda não há lançamentos. Preencha as etapas 2 a 4.</p>'; return; }
+    if (!res.lines.length) { $('#resBody').innerHTML = h + '<p class="tip">Ainda não há lançamentos. ' + (S.caso.modo === 'execucao' ? 'Informe as verbas na aba Atualização.' : 'Preencha as etapas 2 a 4.') + '</p>'; return; }
     h += '<h3>Resumo por natureza jurídica</h3><div class="tablewrap"><table><thead><tr><th>Natureza / grupo</th><th class="n">Principal</th><th class="n">Correção</th><th class="n">Juros</th><th class="n">Total</th></tr></thead><tbody>';
     res.porNatureza.forEach(function (bl) {
       h += '<tr class="nat"><td><b>' + esc(bl.nome) + '</b></td><td class="n"><b>' + nb(bl.tot.valor) + '</b></td><td class="n"><b>' + nb(bl.tot.correcao) + '</b></td><td class="n"><b>' + nb(bl.tot.juros) + '</b></td><td class="n"><b>' + nb(bl.tot.total) + '</b></td></tr>';
@@ -1112,8 +1198,9 @@ var ENGINE = (function () {
     });
     h += '<tr class="tot"><td>Total geral</td><td class="n">' + nb(t.valor) + '</td><td class="n">' + nb(t.correcao) + '</td><td class="n">' + nb(t.juros) + '</td><td class="n">' + nb(t.total) + '</td></tr></tbody></table></div>';
     h += '<p class="fine">A natureza jurídica é uma classificação de apoio; vale a que a decisão ou o acordo fixar (art. 832, §3º, da CLT).</p>';
-    h += '<p class="fine">Não inclui contribuição previdenciária, imposto de renda, custas, honorários nem abatimentos de valores já pagos.</p>';
-    h += pedidosHtml();
+    h += S.caso.modo === 'execucao' ? '<p class="fine">O total acima não inclui INSS, IR, custas e honorários (veja o quadro abaixo) nem abatimentos de valores já pagos, salvo os lançados como valor negativo.</p>' : '<p class="fine">Não inclui contribuição previdenciária, imposto de renda, custas, honorários nem abatimentos de valores já pagos.</p>';
+    var temEnc = Object.keys(S.encargos || {}).some(function (k) { return E.has(S.encargos[k]); });
+    if (S.caso.modo === 'execucao') h += execResumoHtml(res); else { if (temEnc) h += execResumoHtml(res); h += pedidosHtml(); }
     h += '<h3>Memória de cálculo</h3>';
     E.GRUPOS.forEach(function (g) {
       var ls = res.lines.filter(function (l) { return l.grupo === g[0]; }); if (!ls.length) return;
@@ -1122,6 +1209,18 @@ var ENGINE = (function () {
         '</tbody></table></div></details>';
     });
     $('#resBody').innerHTML = h;
+  }
+
+  /* ---------- resumo da execução (modo atualização) ---------- */
+  function execResumoHtml(res) {
+    var rel = E.relatorio(S, res), bc = $('#baseCs'); if (bc) bc.textContent = 'Base salarial atual: R$ ' + nb(rel.baseCs) + '.';
+    var rows = [['Líquido devido ao reclamante', rel.liquido, 0], ['Contribuição social (reclamante + reclamado)', rel.csTot, 0], ['Imposto de renda do reclamante', rel.irpf, 0], ['Subtotal', rel.subtotal, 1]];
+    if (rel.hon) rows.push(['Honorários advocatícios', rel.hon, 0]);
+    if (rel.honPer) rows.push(['Honorários periciais', rel.honPer, 0]);
+    rows.push(['Custas', rel.custas, 0]); rows.push(['Total devido pelo reclamado', rel.totalReclamado, 1]);
+    return '<h3>' + (S.caso.modo === 'execucao' ? 'Valor da execução' : 'Valor devido') + ' (com INSS, IR, honorários e custas)</h3><div class="tablewrap"><table><thead><tr><th>Descrição</th><th class="n">Valor (R$)</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr' + (r[2] ? ' class="tot"' : '') + '><td>' + esc(r[0]) + '</td><td class="n">' + nb(r[1]) + '</td></tr>'; }).join('') +
+      '</tbody></table></div><p class="fine">INSS, IR, honorários e custas usam os percentuais e valores que você digitou abaixo. Confira cada um na decisão.</p>';
   }
 
   /* ---------- valor na data do ajuizamento, rito e quadro de pedidos ---------- */
@@ -1175,7 +1274,7 @@ var ENGINE = (function () {
     if (step === 6) renderResult(res);
   }
   function go(n) {
-    step = Math.max(1, Math.min(6, n));
+    step = (n >= 1 && n <= 7) ? n : 1; if (ordem().indexOf(step) < 0) step = 1; applyMode();
     $$('section.panel').forEach(function (p) { p.classList.toggle('on', p.id === 's' + step); });
     $$('nav.steps button').forEach(function (b) { if (+b.dataset.s === step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     var res = LAST = E.compute(S);
@@ -1201,11 +1300,11 @@ var ENGINE = (function () {
       if (t.type === 'radio') { if (!t.checked) return; v = t.value; }
       setPath(S, t.dataset.k, v);
       if (t.dataset.k === 'caso.ajuizamento' || t.dataset.k === 'caso.ultimoMes') { if (step === 5) { renderFases(); } }
-      if (t.dataset.k === 'caso.modo') $('#modoNote').style.display = (S.caso.modo === 'execucao' && (step === 2 || step === 3)) ? 'block' : 'none';
+      if (t.dataset.k === 'caso.modo') { applyMode(); } if (t.dataset.k === 'caso.modo') $('#modoNote').style.display = (S.caso.modo === 'execucao' && (step === 2 || step === 3)) ? 'block' : 'none';
       schedule(); return;
     }
     if (t.dataset.list) {
-      var arr = S[t.dataset.list], i = +t.dataset.i, fld = t.dataset.f;
+      var arr = LIST(t.dataset.list), i = +t.dataset.i, fld = t.dataset.f;
       if (!arr[i]) return;
       arr[i][fld] = v;
       if (fld === 'tipo' && t.dataset.list === 'adicionais' && e.type === 'change') { var nw = defaultAdic(v); nw.desc = arr[i].desc; nw.inicio = arr[i].inicio; nw.fim = arr[i].fim; arr[i] = nw; }
@@ -1220,14 +1319,16 @@ var ENGINE = (function () {
     var b = e.target.closest('[data-act],[data-s]'); if (!b) return;
     if (b.dataset.s && !b.dataset.act) { go(+b.dataset.s); return; }
     var a = b.dataset.act;
-    if (a === 'next') go(step + 1);
-    else if (a === 'prev') go(step - 1);
+    if (a === 'next') go(neigh(1));
+    else if (a === 'prev') go(neigh(-1));
     else if (a === 'nivel') { S.caso.nivel = b.dataset.v; fillForm(); }
     else if (a === 'add-adic') { S.adicionais.push(defaultAdic(b.dataset.tipo)); renderLists(); schedule(); }
     else if (a === 'add-dano') { S.danos.push({ tipo: 'moral', desc: '', valor: '', marco: 'ajuizamento', data: '' }); renderLists(); schedule(); }
     else if (a === 'add-desc') { S.descontos.push({ tipo: 'adiantamento', desc: '', valor: '', mes: '' }); renderLists(); schedule(); }
     else if (a === 'add-man') { S.manuais.push({ desc: '', valor: '', mes: '' }); renderLists(); schedule(); }
-    else if (a === 'del') { S[b.dataset.list].splice(+b.dataset.i, 1); renderLists(); schedule(); }
+    else if (a === 'add-atual') { S.atual.linhas.push({ desc: '', valor: '', tipo: 'atualizado', jInc: '', mes: '', nat: 'classificar' }); renderLists(); schedule(); }
+    else if (a === 'exemplo-atual') confirmar(b, 'Clique de novo para trocar os dados pelo exemplo de atualização (fictício)', function () { var nv = S.caso.nivel; S = E.exemploAtual(); S.caso.nivel = nv; afterLoad(); go(7); toast('Exemplo fictício de atualização carregado. Índices inventados: não use em caso real.'); });
+    else if (a === 'del') { LIST(b.dataset.list).splice(+b.dataset.i, 1); renderLists(); schedule(); }
     else if (a === 'fases-custom') { S.fases = E.fasesAuto(S); S.fasesAuto = false; renderFases(); schedule(); }
     else if (a === 'fases-auto') { S.fasesAuto = true; renderFases(); schedule(); }
     else if (a === 'add-fase') { S.fases.push({ nome: 'Nova fase', de: '', ate: '', corr: 'IPCA', juros: 'NENHUM', fixo: '' }); renderFases(); schedule(); }
@@ -1288,7 +1389,9 @@ var ENGINE = (function () {
       try {
         var o = JSON.parse(rd.result); if (!o || o.v !== 1 || !o.caso || !o.contrato) throw new Error('formato');
         var d = E.defaults();
-        S = { v: 1, caso: Object.assign(d.caso, o.caso), contrato: Object.assign(d.contrato, o.contrato), verbas: Object.assign(d.verbas, o.verbas || {}), adicionais: o.adicionais || [], danos: o.danos || [], manuais: o.manuais || [], descontos: o.descontos || [], encargos: Object.assign(d.encargos, o.encargos || {}), fasesAuto: o.fasesAuto !== false, fases: o.fases || [], opcoes: Object.assign(d.opcoes, o.opcoes || {}), idx: Object.assign(d.idx, o.idx || {}) };
+        S = { v: 1, caso: Object.assign(d.caso, o.caso), contrato: Object.assign(d.contrato, o.contrato), verbas: Object.assign(d.verbas, o.verbas || {}), adicionais: o.adicionais || [], danos: o.danos || [], manuais: o.manuais || [], descontos: o.descontos || [], encargos: Object.assign(d.encargos, o.encargos || {}), fasesAuto: o.fasesAuto !== false, fases: o.fases || [], opcoes: Object.assign(d.opcoes, o.opcoes || {}), idx: Object.assign(d.idx, o.idx || {}), atual: Object.assign(d.atual, o.atual || {}) };
+        if (!Array.isArray(S.atual.linhas)) S.atual.linhas = [];
+        if (S.caso.modo === 'execucao' && !S.atual.linhas.length && S.manuais.length) S.atual.linhas = S.manuais.map(function (m) { return { desc: m.desc, valor: m.valor, tipo: 'historico', jInc: '', mes: m.mes, nat: m.nat || 'classificar' }; });
         afterLoad(); toast('Cálculo aberto. Atualize a data-base e os índices novos para recalcular.');
       } catch (err) { toast('Arquivo não reconhecido. Abra um arquivo salvo por este aplicativo (.json).'); }
       e.target.value = '';
@@ -1626,11 +1729,12 @@ var ENGINE = (function () {
       c.push('Prazo do aviso prévio apurado segundo a Lei nº 12.506/2011 (' + i.diasAviso + ' dias; ' + i.diasIndenizados + ' indenizados).');
       c.push('Avos de férias e de 13º salário apurados considerando a projeção do aviso prévio.');
     }
-    c.push('Salários e parcelas mensais corrigidos a partir do mês subsequente ao da prestação do serviço (Súmula nº 381 do TST). Verbas rescisórias: a partir do mês do vencimento.');
+    if (S.caso.modo === 'execucao') c.push('Atualização de sentença ou de cálculo anterior, com data-base em ' + (fmtDate(S.atual.dataBase) || 'data não informada') + '. Valores informados como já atualizados: novo índice a partir do mês seguinte à data-base, e os juros já incluídos não geram novos juros. Valores históricos: correção desde o mês de origem informado ou, em branco, desde o mês da data-base. A atualização é mensal, sem proporção de dias do mês corrente.');
+    else c.push('Salários e parcelas mensais corrigidos a partir do mês subsequente ao da prestação do serviço (Súmula nº 381 do TST). Verbas rescisórias: a partir do mês do vencimento.');
     res.fases.forEach(function (fs) { c.push(fs.nome + ': ' + (fs.de ? 'de ' + E.ymLabel(E.ymParse(fs.de)) : 'desde o início') + (fs.ate ? ' até ' + E.ymLabel(E.ymParse(fs.ate)) : ' em diante') + '; correção: ' + label(CORR, fs.corr) + '; juros: ' + label(JUROS, fs.juros) + '.'); });
     c.push('Acúmulo: correção ' + (S.opcoes.corrAcum === 'simples' ? 'simples' : 'composta') + '; juros ' + (S.opcoes.jurosAcum === 'composto' ? 'compostos' : 'simples') + '. Índices informados pelo usuário a partir de fontes oficiais (CSJT, IBGE, Banco Central), até ' + (res.ult != null ? E.ymLabel(res.ult) : '-') + '.');
     c.push('Natureza jurídica das parcelas: classificação de apoio; prevalece a fixada na decisão ou no acordo (art. 832, §3º, da CLT).');
-    c.push('Contribuição social, imposto de renda e custas: valores informados pelo usuário; esta ferramenta não os calcula.');
+    c.push('Contribuição social, imposto de renda, honorários e custas: valores ou percentuais informados pelo usuário; a ferramenta não aplica tabelas oficiais de INSS nem de IR. Base do INSS em percentual: verbas de natureza salarial, com correção e sem juros.');
     c.push('Estimativa de apoio. A decisão, a revisão e a assinatura são do advogado. Em liquidação oficial, usar o PJe-Calc quando exigido pelo juízo.');
     return c;
   }
@@ -1658,7 +1762,7 @@ var ENGINE = (function () {
     var ci = res.info, per = (S.contrato.admissao && S.contrato.dispensa) ? fmtDate(S.contrato.admissao) + ' a ' + fmtDate(S.contrato.dispensa) : '-';
     txt('Reclamante:', M, y, 8.5, false); txt(S.caso.ref || '-', M + 22, y, 9, true); y += 5;
     txt('Reclamado:', M, y, 8.5, false); txt(S.caso.reclamado || '-', M + 22, y, 9, true); y += 5;
-    txt('Período do cálculo:', M, y, 8.5, false); txt(per, M + 32, y, 9, true);
+    var exe = S.caso.modo === 'execucao'; txt(exe ? 'Data-base:' : 'Período do cálculo:', M, y, 8.5, false); txt(exe ? (fmtDate(S.atual.dataBase) || '-') : per, M + (exe ? 20 : 32), y, 9, true);
     txt('Data ajuizamento:', 100, y, 8.5, false); txt(fmtDate(S.caso.ajuizamento) || '-', 128, y, 9, true);
     txt('Data liquidação:', 150, y, 8.5, false); txt(fmtDate(S.caso.dataBase) || '-', 175, y, 9, true); y += 3; doc.line(M, y, W - M, y); y += 5;
     if (res.provisorio) { txt('RESULTADO PROVISÓRIO: há dados, índices ou fases faltando. Não use sem completar.', M, y, 9, true, 'left', [168, 35, 27]); y += 5; }
@@ -1682,7 +1786,7 @@ var ENGINE = (function () {
     txt('Parcelas de natureza salarial (classificação de apoio): ' + nb(rel.pctSalarial) + '% do bruto', W - M, y, 8, false, 'right'); y += 9;
 
     // quadros
-    ensure(62);
+    ensure(70);
     var y0 = y, LW = [62, 28], RW = [60, 28], RX = M + 90 + 4;
     function tb(x, w, hd, rows) {
       var yy = y0, hh = rowH(hd, w[0], 8) + 1; cell(x, yy, w[0], hh, hd, { bold: true, fill: GREY, align: 'center' }); cell(x + w[0], yy, w[1], hh, 'Valor', { bold: true, fill: GREY, align: 'center' }); yy += hh;
@@ -1695,12 +1799,12 @@ var ENGINE = (function () {
       ['Total de Descontos', np(-rel.descontos), true], ['Líquido Devido ao Reclamante', nb(rel.liquido), true]]);
     var yr = tb(RX, RW, 'Descrição de Débitos do Reclamado por Credor', [
       ['LÍQUIDO DEVIDO AO RECLAMANTE', nb(rel.liquido)], ['CONTRIBUIÇÃO SOCIAL SOBRE SALÁRIOS DEVIDOS *', nb(rel.csTot)], ['IRPF DEVIDO PELO RECLAMANTE *', nb(rel.irpf)],
-      ['Subtotal', nb(rel.subtotal), true], ['CUSTAS JUDICIAIS DEVIDAS PELO RECLAMADO *', nb(rel.custas)], ['Total Devido pelo Reclamado', nb(rel.totalReclamado), true]]);
+      ['Subtotal', nb(rel.subtotal), true]].concat(rel.hon ? [['HONORÁRIOS ADVOCATÍCIOS *', nb(rel.hon)]] : []).concat(rel.honPer ? [['HONORÁRIOS PERICIAIS *', nb(rel.honPer)]] : []).concat([['CUSTAS JUDICIAIS DEVIDAS PELO RECLAMADO *', nb(rel.custas)], ['Total Devido pelo Reclamado', nb(rel.totalReclamado), true]]));
     y = Math.max(yl, yr) + 4.5;
-    txt('* Valores informados pelo usuário; esta ferramenta não calcula INSS, imposto de renda nem custas.', M, y, 7.5, false, 'left', [90, 90, 90]); y += 6;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.splitTextToSize('* Valores ou percentuais informados pelo usuário (base do INSS: verbas salariais, com correção e sem juros); a ferramenta não aplica tabelas oficiais de INSS nem de IR.', CW).forEach(function (l) { txt(l, M, y, 7.5, false, 'left', [90, 90, 90]); y += 3.6; }); y += 2.4;
 
     // valor na data do ajuizamento e rito
-    var rp = E.naPropositura(S);
+    var rp = S.caso.modo === 'execucao' ? null : E.naPropositura(S);
     if (rp) {
       var rt = E.rito(S, rp); ensure(20);
       txt('Valor na data do ajuizamento (estimativa para valor da causa e rito)', M, y, 9.5, true, 'left', idOn ? ID.rgb(ID.c1) : [27, 42, 74]); y += 5;
